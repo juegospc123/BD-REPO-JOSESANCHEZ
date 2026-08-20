@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio SQL — Guía Técnica 2026</title>
+    <link rel="stylesheet" href="css/lab.css">
+</head>
+<body>
+    <nav class="nav-bar">
+        <a href="index.html" class="nav-brand">← Guía SQL</a>
+        <div class="nav-title">���� Laboratorio SQL</div>
+        <div class="nav-actions">
+            <select id="exampleSelect" class="example-select">
+                <option value="">���� Ejemplos precargados...</option>
+                <optgroup label="DDL - Estructura">
+                    <option value="ddl-create-db">CREATE DATABASE</option>
+                    <option value="ddl-create-table">CREATE TABLE empleados</option>
+                    <option value="ddl-create-fk">CREATE TABLE con FK</option>
+                    <option value="ddl-alter">ALTER TABLE</option>
+                    <option value="ddl-drop">DROP / TRUNCATE</option>
+                </optgroup>
+                <optgroup label="DML - Datos">
+                    <option value="dml-insert-single">INSERT simple</option>
+                    <option value="dml-insert-multi">INSERT múltiple</option>
+                    <option value="dml-update">UPDATE</option>
+                    <option value="dml-delete">DELETE con WHERE</option>
+                </optgroup>
+                <optgroup label="DQL - Consultas">
+                    <option value="dql-select-basic">SELECT básico</option>
+                    <option value="dql-where">WHERE + operadores</option>
+                    <option value="dql-like">LIKE patrones</option>
+                    <option value="dql-order">ORDER BY</option>
+                </optgroup>
+                <optgroup label="Agregación">
+                    <option value="agg-group-count">GROUP BY + COUNT</option>
+                    <option value="agg-group-avg">GROUP BY + AVG</option>
+                    <option value="agg-multi">Múltiples funciones</option>
+                </optgroup>
+                <optgroup label="JOINS">
+                    <option value="join-inner">INNER JOIN</option>
+                    <option value="join-left">LEFT JOIN</option>
+                    <option value="join-subquery">Subconsulta</option>
+                    <option value="join-complex">JOIN + GROUP BY</option>
+                </optgroup>
+            </select>
+            <button id="runBtn" class="btn btn-primary" title="Ejecutar (Ctrl+Enter)">�� Ejecutar</button>
+            <button id="clearBtn" class="btn btn-secondary" title="Limpiar editor">���� Limpiar</button>
+        </div>
+    </nav>
+
+    <main class="lab-container">
+        <!-- EDITOR PANEL -->
+        <section class="panel editor-panel">
+            <header class="panel-header">
+                <h2>���� Editor SQL</h2>
+                <div class="panel-hints">
+                    <kbd>Ctrl</kbd>+<kbd>Enter</kbd> Ejecutar &nbsp;
+                    <kbd>Ctrl</kbd>+<kbd>Space</kbd> Autocompletar
+                </div>
+            </header>
+            <div class="editor-wrapper">
+                <div class="line-numbers" id="lineNumbers"></div>
+                <textarea 
+                    id="sqlEditor" 
+                    class="sql-editor" 
+                    spellcheck="false"
+                    placeholder="Escribí tu consulta SQL aquí...&#10;&#10;-- Ejemplo:&#10;SELECT * FROM empleados;&#10;&#10;Tablas disponibles:&#10;• empleados (id, nombre, depto_id, salario)&#10;• departamentos (id, nombre)"></textarea>
+            </div>
+            <footer class="panel-footer">
+                <span id="editorStatus">Listo</span>
+                <span id="cursorPosition">Ln 1, Col 1</span>
+            </footer>
+        </section>
+
+        <!-- RESIZER -->
+        <div class="resizer" id="resizer" role="separator" aria-label="Redimensionar paneles"></div>
+
+        <!-- RESULTS PANEL -->
+        <section class="panel results-panel">
+            <header class="panel-header">
+                <h2>���� Resultados</h2>
+                <div class="panel-hints">
+                    <span id="resultInfo">Sin resultados</span>
+                </div>
+            </header>
+            <div class="results-wrapper" id="resultsWrapper">
+                <div class="results-placeholder" id="resultsPlaceholder">
+                    <svg class="placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                        <polyline points="22,6 12,13 2,6"/>
+                    </svg>
+                    <p>Ejecutá una consulta para ver resultados</p>
+                    <p class="placeholder-hint">La tabla aparecerá acá lado a lado con el editor</p>
+                </div>
+                <div class="results-table-container" id="resultsTableContainer" style="display: none;">
+                    <table class="results-table" id="resultsTable"></table>
+                </div>
+                <div class="results-error" id="resultsError" style="display: none;"></div>
+                <div class="results-message" id="resultsMessage" style="display: none;"></div>
+            </div>
+            <footer class="panel-footer">
+                <span id="queryTime">—</span>
+                <span id="rowCount">—</span>
+            </footer>
+        </section>
+    </main>
+
+    <script src="js/lab.js"></script>
+</body>
+</html>
