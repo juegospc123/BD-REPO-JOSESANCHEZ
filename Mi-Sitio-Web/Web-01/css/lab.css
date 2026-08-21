@@ -393,6 +393,202 @@
 /* ========================================
    REDUCED MOTION
    ======================================== */
+/* ========================================
+   TOOLBAR: save / restore / reset + snapshot status
+   ======================================== */
+.toolbar-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--lab-border-light);
+    margin: 0 0.25rem;
+}
+.btn-ghost {
+    background: transparent;
+    color: var(--lab-fg-muted);
+    border: 1px solid var(--lab-border-light);
+}
+.btn-ghost:hover {
+    background: var(--lab-accent);
+    color: #fff;
+    border-color: var(--lab-accent);
+}
+.snapshot-status {
+    font-size: 0.7rem;
+    color: var(--lab-accent);
+    opacity: 0.5;
+    margin-left: 0.25rem;
+    transition: opacity 0.3s;
+}
+
+/* ========================================
+   HISTORY PANEL
+   ======================================== */
+.history-panel {
+    position: fixed;
+    top: 64px;
+    right: 0;
+    width: 300px;
+    height: calc(100vh - 64px);
+    background: var(--lab-bg-elevated);
+    border-left: 1px solid var(--lab-border);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    overflow: hidden;
+}
+.history-panel.open { transform: translateX(0); }
+.history-header {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--lab-border);
+}
+.history-header h3 {
+    font-size: 0.95rem;
+    color: var(--lab-fg);
+}
+.history-sub {
+    font-size: 0.68rem;
+    color: var(--lab-fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+.history-list {
+    list-style: none;
+    padding: 0.5rem;
+    overflow-y: auto;
+    flex: 1;
+}
+.history-empty {
+    color: var(--lab-fg-muted);
+    font-size: 0.8rem;
+    padding: 1rem;
+    text-align: center;
+}
+.history-item {
+    background: var(--lab-bg-card);
+    border: 1px solid var(--lab-border);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s;
+}
+.history-item:hover {
+    border-color: var(--lab-accent);
+    transform: translateX(-3px);
+}
+.history-time {
+    font-size: 0.62rem;
+    color: var(--lab-fg-muted);
+    font-family: var(--lab-mono);
+}
+.history-badge {
+    float: right;
+    font-size: 0.6rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+}
+.history-badge.ok { background: rgba(61, 140, 241, 0.2); color: var(--lab-accent); }
+.history-badge.msg { background: rgba(127, 127, 127, 0.2); color: var(--lab-muted); }
+.history-badge.err { background: rgba(194, 48, 55, 0.2); color: var(--lab-danger); }
+.history-sql {
+    font-family: var(--lab-mono);
+    font-size: 0.68rem;
+    color: var(--lab-fg);
+    margin: 0.3rem 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+@media (max-width: 900px) {
+    .history-panel { width: 100vw; top: auto; bottom: 0; height: 45vh; transform: translateY(100%); }
+    .history-panel.open { transform: translateY(0); }
+}
+
+/* ========================================
+   MODAL: CÓDIGO SQL COMPLETO
+   ======================================== */
+.sql-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: none;
+}
+.sql-modal.open { display: block; }
+.sql-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+}
+.sql-modal-box {
+    position: relative;
+    max-width: 760px;
+    width: 92%;
+    max-height: 85vh;
+    margin: 5vh auto 0;
+    background: var(--lab-bg-elevated);
+    border: 1px solid var(--lab-border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+.sql-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid var(--lab-border);
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+.sql-modal-tabs {
+    display: flex;
+    gap: 0.4rem;
+}
+.sql-tab {
+    background: transparent;
+    border: 1px solid var(--lab-border);
+    color: var(--lab-fg-muted);
+    padding: 0.4rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.sql-tab:hover {
+    color: var(--lab-fg);
+    border-color: var(--lab-accent);
+}
+.sql-tab.active {
+    background: var(--lab-accent);
+    color: #fff;
+    border-color: var(--lab-accent);
+}
+.sql-modal-header h3 {
+    font-size: 1.05rem;
+    color: var(--lab-fg);
+}
+.sql-modal-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+.sql-modal-code {
+    padding: 1.2rem;
+    overflow: auto;
+    font-family: var(--lab-mono);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--lab-fg);
+    white-space: pre;
+    background: var(--lab-bg);
+}
+
 @media (prefers-reduced-motion: reduce) {
     * {
         transition: none !important;

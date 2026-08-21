@@ -173,7 +173,99 @@ GROUP BY d.id, d.nombre, p.nombre;`
     // ========================================
     class SimpleSQLEngine {
         constructor() {
-            this.tables = { ...SAMPLE_DB };
+            this.resetTables();
+            this.history = [];
+            this.snapshot = null;
+            this.executedLog = [];
+        }
+
+        resetTables() {
+            this.tables = JSON.parse(JSON.stringify(SAMPLE_DB));
+            this.schemas = {};
+            for (const [name, rows] of Object.entries(this.tables)) {
+                if (rows.length > 0) {
+                    const sample = rows[0];
+                    this.schemas[name] = Object.keys(sample).map(c => ({
+                        name: c,
+                        type: this.inferType(sample[c]),
+                        pk: c === 'id'
+                    }));
+                }
+            }
+            this.executedLog = [];
+        }
+
+        inferType(val) {
+            if (typeof val === 'number') return 'DECIMAL(12,2)';
+            if (val === null) return 'VARCHAR(150)';
+            return 'VARCHAR(150)';
+        }
+
+        saveSnapshot() {
+            this.snapshot = JSON.parse(JSON.stringify(this.tables));
+        }
+
+        restoreSnapshot() {
+            if (this.snapshot) {
+                this.tables = JSON.parse(JSON.stringify(this.snapshot));
+                return true;
+            }
+            return false;
+        }
+
+        stripComments(sql) {
+            return sql
+                .replace(/\/\*[\s\S]*?\*\//g, '')
+                .replace(/--[^\n]*/g, '')
+                .replace(/#[^\n]*/g, '');
+        }
+
+        executeScript(rawSql) {
+            const cleaned = this.stripComments(rawSql);
+            const statements = cleaned.split(';')
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+            if (statements.length === 0) {
+                return { type: 'error', data: 'No hay consulta válida (los comentarios se ignoran)' };
+            }
+            const results = [];
+            let allOk = true;
+            for (const stmt of statements) {
+                const r = this.execute(stmt);
+                results.push(r);
+                // Acumular en el SQL completo solo lo que se ejecutó sin error
+                if (r.type === 'error') {
+                    allOk = false;
+                } else {
+                    this.executedLog.push(stmt.endsWith(';') ? stmt : stmt + ';');
+                }
+            }
+            const lastError = results.find(r => r.type === 'error');
+            const lastTable = [...results].reverse().find(r => r.type === 'table');
+            let result;
+            if (lastError) result = lastError;
+            else if (results.length === 1) result = results[0];
+            else if (lastTable) result = lastTable;
+            else result = results[results.length - 1];
+            result.all = results;
+            result.allOk = allOk;
+            return result;
+        }
+
+        getExecutedScript() {
+            return this.executedLog.join('\n');
+        }
+
+        addHistory(sql, resultType) {
+            const cleaned = this.stripComments(sql).trim();
+            const lines = cleaned.split('\n');
+            this.history.unshift({
+                sql: lines.slice(0, 3).join('\n') + (lines.length > 3 ? '\n…' : ''),
+                full: cleaned,
+                result: resultType,
+                time: new Date().toLocaleTimeString()
+            });
+            if (this.history.length > 30) this.history.pop();
         }
 
         execute(sql) {
@@ -207,23 +299,36 @@ GROUP BY d.id, d.nombre, p.nombre;`
             }
         }
 
-        // --- SELECT con soporte básico para JOIN, WHERE, GROUP BY, ORDER BY ---
+        // --- SELECT robusto: múltiples JOIN, plain JOIN, subconsultas escalares ---
         executeSelect(sql) {
-            // Parser muy simple para SELECT
-            const match = sql.match(/^SELECT\s+(.+?)\s+FROM\s+(\w+)(?:\s+(?:INNER|LEFT)\s+JOIN\s+(\w+)\s+ON\s+([\w.]+)\s*=\s*([\w.]+))?(?:\s+WHERE\s+(.+?))?(?:\s+GROUP\s+BY\s+(.+?))?(?:\s+ORDER\s+BY\s+(.+?))?(?:\s+LIMIT\s+(\d+))?$/i);
-            
-            if (!match) {
-                // Fallback: consulta simple de una tabla
-                return this.executeSimpleSelect(sql);
-            }
+            const src = sql.replace(/\s+/g, ' ').trim();
+            const m = src.match(/^SELECT\s+(.+?)\s+FROM\s+(.+?)(?:\s+WHERE\s+(.+?))?(?:\s+GROUP\s+BY\s+(.+?))?(?:\s+ORDER\s+BY\s+(.+?))?(?:\s+LIMIT\s+(\d+))?$/i);
+            if (!m) throw new Error('Sintaxis SELECT no reconocida');
 
-            const [, selectCols, fromTable, joinTable, joinLeft, joinRight, whereClause, groupByClause, orderByClause, limitClause] = match;
+            const selectCols = m[1];
+            let fromPart = m[2];
+            const whereClause = m[3];
+            const groupByClause = m[4];
+            const orderByClause = m[5];
+            const limitClause = m[6];
+
+            // FROM puede ser "tabla t" o "tabla AS t"; tomar solo el nombre real
+            const fromNameMatch = fromPart.trim().match(/^(\w+)/);
+            if (!fromNameMatch) throw new Error('Tabla en FROM no válida');
+            const fromTable = fromNameMatch[1];
+            if (!this.tables[fromTable]) throw new Error(`Tabla '${fromTable}' no existe`);
 
             let rows = this.cloneTable(fromTable);
-            
-            // JOIN
-            if (joinTable && this.tables[joinTable]) {
-                rows = this.performJoin(rows, fromTable, joinTable, joinLeft, joinRight, sql.includes('LEFT JOIN'));
+
+            // JOINs (múltiples, plain / INNER / LEFT)
+            const joinRegex = /(LEFT\s+)?(?:INNER\s+)?JOIN\s+(\w+)(?:\s+(?:AS\s+)?\w+)?\s+ON\s+([\w.]+)\s*=\s*([\w.]+)/gi;
+            let jm;
+            while ((jm = joinRegex.exec(fromPart)) !== null) {
+                const isLeft = !!jm[1];
+                const joinTable = jm[2];
+                const leftKey = jm[3];
+                const rightKey = jm[4];
+                rows = this.performJoin(rows, fromTable, joinTable, leftKey, rightKey, isLeft);
             }
 
             // WHERE
@@ -238,7 +343,7 @@ GROUP BY d.id, d.nombre, p.nombre;`
                 rows = grouped;
             }
 
-            // SELECT columns
+            // SELECT columns (con alias)
             rows = this.projectColumns(rows, selectCols, grouped);
 
             // ORDER BY
@@ -255,34 +360,7 @@ GROUP BY d.id, d.nombre, p.nombre;`
         }
 
         executeSimpleSelect(sql) {
-            // SELECT * FROM tabla [WHERE ...] [ORDER BY ...] [LIMIT ...]
-            const match = sql.match(/^SELECT\s+(.+?)\s+FROM\s+(\w+)(?:\s+WHERE\s+(.+?))?(?:\s+ORDER\s+BY\s+(.+?))?(?:\s+LIMIT\s+(\d+))?$/i);
-            if (!match) {
-                throw new Error('Sintaxis SELECT no reconocida');
-            }
-            const [, selectCols, tableName, whereClause, orderByClause, limitClause] = match;
-
-            if (!this.tables[tableName]) {
-                throw new Error(`Tabla '${tableName}' no existe`);
-            }
-
-            let rows = this.cloneTable(tableName);
-
-            if (whereClause) {
-                rows = rows.filter(row => this.evalWhere(row, whereClause));
-            }
-
-            if (orderByClause) {
-                rows = this.orderBy(rows, orderByClause);
-            }
-
-            rows = this.projectColumns(rows, selectCols);
-
-            if (limitClause) {
-                rows = rows.slice(0, parseInt(limitClause));
-            }
-
-            return { type: 'table', data: rows };
+            return this.executeSelect(sql);
         }
 
         cloneTable(name) {
@@ -290,40 +368,67 @@ GROUP BY d.id, d.nombre, p.nombre;`
         }
 
         evalWhere(row, condition) {
-            // Evaluador simple de condiciones WHERE
-            // Soporta: col = val, col > val, col < val, col >= val, col <= val, col != val, col LIKE 'pat%', AND, OR
-            const cond = condition.trim();
-            
-            // Manejar AND / OR (simple, no anidado)
-            if (cond.includes(' AND ')) {
-                return cond.split(' AND ').every(c => this.evalWhere(row, c.trim()));
-            }
-            if (cond.includes(' OR ')) {
-                return cond.split(' OR ').some(c => this.evalWhere(row, c.trim()));
+            // Subconsulta escalar: col OP (SELECT ...)
+            const subMatch = condition.match(/^([\w.]+)\s*(>=|<=|!=|<>|<|>|=)\s*\(SELECT\s+(.+?)\)$/i);
+            if (subMatch) {
+                const left = subMatch[1].split('.').pop();
+                const op = subMatch[2];
+                const subResult = this.execute('SELECT ' + subMatch[3]);
+                if (!subResult || subResult.type !== 'table' || subResult.data.length === 0) return false;
+                const rightVal = Object.values(subResult.data[0])[0];
+                return this.compare(row[left], op, rightVal);
             }
 
-            // Operadores
+            const cond = condition.trim();
+            // Paréntesis para agrupar: (A) AND (B)
+            if (cond.startsWith('(') && this.balancedParen(cond)) {
+                const inner = cond.slice(1, cond.lastIndexOf(')'));
+                const rest = cond.slice(cond.lastIndexOf(')') + 1).trim();
+                if (rest.startsWith('AND')) return this.evalWhere(row, inner) && this.evalWhere(row, rest.slice(3).trim());
+                if (rest.startsWith('OR')) return this.evalWhere(row, inner) || this.evalWhere(row, rest.slice(2).trim());
+                return this.evalWhere(row, inner);
+            }
+
+            if (cond.includes(' AND ')) {
+                return cond.split(/\s+AND\s+/).every(c => this.evalWhere(row, c.trim()));
+            }
+            if (cond.includes(' OR ')) {
+                return cond.split(/\s+OR\s+/).some(c => this.evalWhere(row, c.trim()));
+            }
+
             const ops = ['>=', '<=', '!=', '<>', '>', '<', '=', 'LIKE'];
             for (const op of ops) {
                 const idx = cond.indexOf(op);
                 if (idx > 0) {
-                    const left = cond.substring(0, idx).trim();
+                    const left = cond.substring(0, idx).trim().split('.').pop();
                     const right = cond.substring(idx + op.length).trim();
-                    const val = row[left];
-                    const compVal = this.parseValue(right);
-                    
-                    switch (op) {
-                        case '=': return val == compVal;
-                        case '!=': case '<>': return val != compVal;
-                        case '>': return val > compVal;
-                        case '<': return val < compVal;
-                        case '>=': return val >= compVal;
-                        case '<=': return val <= compVal;
-                        case 'LIKE': return this.likeMatch(String(val), compVal);
-                    }
+                    return this.compare(row[left], op, this.parseValue(right));
                 }
             }
             return false;
+        }
+
+        compare(a, op, b) {
+            switch (op) {
+                case '=': return a == b;
+                case 'object': return false;
+                case '!=': case '<>': return a != b;
+                case '>': return a > b;
+                case '<': return a < b;
+                case '>=': return a >= b;
+                case '<=': return a <= b;
+                case 'LIKE': return this.likeMatch(String(a), b);
+                default: return false;
+            }
+        }
+
+        balancedParen(s) {
+            let depth = 0;
+            for (const ch of s) {
+                if (ch === '(') depth++;
+                else if (ch === ')') { depth--; if (depth < 0) return false; }
+            }
+            return depth === 0;
         }
 
         parseValue(str) {
@@ -335,16 +440,16 @@ GROUP BY d.id, d.nombre, p.nombre;`
         }
 
         likeMatch(str, pattern) {
-            // Convertir LIKE a regex simple
             const regex = new RegExp('^' + pattern.replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i');
             return regex.test(str);
         }
 
         performJoin(leftRows, leftTable, rightTable, leftKey, rightKey, isLeftJoin) {
+            if (!this.tables[rightTable]) throw new Error(`Tabla '${rightTable}' no existe`);
             const rightRows = this.cloneTable(rightTable);
             const leftKeyCol = leftKey.split('.').pop();
             const rightKeyCol = rightKey.split('.').pop();
-            
+
             const rightMap = {};
             rightRows.forEach(r => {
                 const key = r[rightKeyCol];
@@ -357,11 +462,8 @@ GROUP BY d.id, d.nombre, p.nombre;`
                 const key = lrow[leftKeyCol];
                 const matches = rightMap[key] || [];
                 if (matches.length > 0) {
-                    matches.forEach(rrow => {
-                        result.push({ ...lrow, ...rrow });
-                    });
+                    matches.forEach(rrow => { result.push({ ...lrow, ...rrow }); });
                 } else if (isLeftJoin) {
-                    // LEFT JOIN: incluir fila izquierda con nulls a la derecha
                     const emptyRight = {};
                     Object.keys(rightRows[0] || {}).forEach(k => emptyRight[k] = null);
                     result.push({ ...lrow, ...emptyRight });
@@ -371,9 +473,12 @@ GROUP BY d.id, d.nombre, p.nombre;`
         }
 
         groupBy(rows, groupByCols, selectCols) {
-            const groups = groupByCols.split(',').map(c => c.trim());
+            const groups = groupByCols.split(',').map(c => {
+                const clean = c.trim().split('.').pop().trim();
+                return clean;
+            });
             const map = new Map();
-            
+
             rows.forEach(row => {
                 const key = groups.map(g => row[g]).join('|');
                 if (!map.has(key)) {
@@ -383,22 +488,28 @@ GROUP BY d.id, d.nombre, p.nombre;`
                 map.get(key).rows.push(row);
             });
 
-            // Calcular agregaciones para cada grupo
             return Array.from(map.values()).map(g => {
                 const result = { ...g._group };
-                // Detectar funciones de agregación en selectCols
-                const aggMatches = selectCols.match(/(COUNT|SUM|AVG|MIN|MAX)\(([^)]+)\)/gi);
+                const aggMatches = selectCols.match(/(COUNT|SUM|AVG|MIN|MAX)\s*\(\s*([^)]+?)\s*\)/gi);
                 if (aggMatches) {
                     aggMatches.forEach(agg => {
-                        const [, func, col] = agg.match(/(COUNT|SUM|AVG|MIN|MAX)\(([^)]+)\)/i);
-                        const values = g.rows.map(r => r[col.trim()]).filter(v => v != null);
-                        switch (func.toUpperCase()) {
-                            case 'COUNT': result[`${func}(${col})`] = values.length; break;
-                            case 'SUM': result[`${func}(${col})`] = values.reduce((a,b) => a+b, 0); break;
-                            case 'AVG': result[`${func}(${col})`] = values.reduce((a,b) => a+b, 0) / values.length; break;
-                            case 'MIN': result[`${func}(${col})`] = Math.min(...values); break;
-                            case 'MAX': result[`${func}(${col})`] = Math.max(...values); break;
+                        const am = agg.match(/(COUNT|SUM|AVG|MIN|MAX)\s*\(\s*([^)]+?)\s*\)/i);
+                        const func = am[1].toUpperCase();
+                        let col = am[2].trim();
+                        if (col.toUpperCase() === 'DISTINCT') col = am[2].replace(/DISTINCT/i, '').trim();
+                        const colClean = col.split('.').pop().trim();
+                        const aliasMatch = selectCols.match(new RegExp(agg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+AS\\s+(\\w+)', 'i'));
+                        const outKey = aliasMatch ? aliasMatch[1] : `${func}(${col})`;
+                        const values = g.rows.map(r => r[colClean]).filter(v => v != null);
+                        let val;
+                        switch (func) {
+                            case 'COUNT': val = values.length; break;
+                            case 'SUM': val = values.reduce((a, b) => a + b, 0); break;
+                            case 'AVG': val = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0; break;
+                            case 'MIN': val = values.length ? Math.min(...values) : null; break;
+                            case 'MAX': val = values.length ? Math.max(...values) : null; break;
                         }
+                        result[outKey] = val;
                     });
                 }
                 return result;
@@ -407,20 +518,29 @@ GROUP BY d.id, d.nombre, p.nombre;`
 
         projectColumns(rows, selectCols, isGrouped) {
             if (selectCols.trim() === '*') return rows;
-            
+
             const cols = selectCols.split(',').map(c => c.trim());
             return rows.map(row => {
                 const newRow = {};
                 cols.forEach(col => {
-                    // Manejar alias: col AS alias
-                    const aliasMatch = col.match(/^(.+?)\s+AS\s+(\w+)$/i);
-                    if (aliasMatch) {
-                        newRow[aliasMatch[2]] = row[aliasMatch[1].trim()] ?? row[col];
+                    const aliasMatch = col.match(/^(?:[\w.]+\s+AS\s+|\s*)?(\w+)\s+AS\s+(\w+)$/i) || col.match(/^(.+?)\s+AS\s+(\w+)$/i);
+                    if (aliasMatch && col.toUpperCase().includes(' AS ')) {
+                        const expr = aliasMatch[1].trim();
+                        if (expr.includes('(')) {
+                            // función de agregación ya calculada
+                            const key = Object.keys(row).find(k => k.replace(/\s+/g, '').toUpperCase() === col.replace(/\s+/g, '').toUpperCase().replace(/\s+AS\s+\w+$/i, '').toUpperCase());
+                            newRow[aliasMatch[2]] = row[key] !== undefined ? row[key] : row[expr];
+                        } else {
+                            const realCol = expr.split('.').pop();
+                            newRow[aliasMatch[2]] = row[realCol] ?? row[expr];
+                        }
                     } else if (col.includes('(') && col.includes(')')) {
-                        // Función de agregación
-                        newRow[col] = row[col];
+                        // función de agregación sin alias: buscar clave existente
+                        const found = Object.keys(row).find(k => k.toUpperCase().replace(/\s+/g, '') === col.toUpperCase().replace(/\s+/g, ''));
+                        newRow[col] = found ? row[found] : row[col];
                     } else {
-                        newRow[col] = row[col];
+                        const realCol = col.split('.').pop();
+                        newRow[col] = row[realCol] !== undefined ? row[realCol] : row[col];
                     }
                 });
                 return newRow;
@@ -431,7 +551,8 @@ GROUP BY d.id, d.nombre, p.nombre;`
             const parts = orderByClause.split(',').map(p => p.trim());
             return rows.sort((a, b) => {
                 for (const part of parts) {
-                    const [col, dir] = part.split(/\s+/);
+                    const [colRaw, dir] = part.split(/\s+/);
+                    const col = colRaw.split('.').pop();
                     const desc = (dir || '').toUpperCase() === 'DESC';
                     const va = a[col]; const vb = b[col];
                     if (va < vb) return desc ? 1 : -1;
@@ -441,33 +562,49 @@ GROUP BY d.id, d.nombre, p.nombre;`
             });
         }
 
-        // --- DML: INSERT ---
+        // --- DML: INSERT (soporta múltiples tuplas) ---
         executeInsert(sql) {
-            const match = sql.match(/^INSERT\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)$/is);
+            const match = sql.match(/^INSERT\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*(.+)$/is);
             if (!match) throw new Error('Sintaxis INSERT no reconocida');
-            
-            const [, tableName, colsStr, valuesStr] = match;
+
+            const [, tableName, colsStr, tuplesStr] = match;
             if (!this.tables[tableName]) throw new Error(`Tabla '${tableName}' no existe`);
 
             const cols = colsStr.split(',').map(c => c.trim());
-            // Parsear valores (simple, sin comillas anidadas)
-            const values = this.parseValues(valuesStr);
-            
-            if (cols.length !== values.length) {
-                throw new Error('Número de columnas no coincide con valores');
+
+            // Separar tuplas: (a,b),(c,d) respetando paréntesis
+            const tuples = this.splitTuples(tuplesStr);
+
+            let inserted = 0;
+            for (const t of tuples) {
+                const values = this.parseValues(t);
+                if (cols.length !== values.length) {
+                    throw new Error('Número de columnas no coincide con valores en una tupla');
+                }
+                const newRow = {};
+                cols.forEach((c, i) => newRow[c] = values[i]);
+                if (!newRow.id) {
+                    const maxId = Math.max(0, ...this.tables[tableName].map(r => r.id || 0));
+                    newRow.id = maxId + 1;
+                }
+                this.tables[tableName].push(newRow);
+                inserted++;
             }
 
-            const newRow = {};
-            cols.forEach((c, i) => newRow[c] = values[i]);
-            
-            // Auto-increment ID si no se provee
-            if (!newRow.id) {
-                const maxId = Math.max(0, ...this.tables[tableName].map(r => r.id || 0));
-                newRow.id = maxId + 1;
-            }
+            return { type: 'message', data: `${inserted} fila(s) insertada(s) en ${tableName}` };
+        }
 
-            this.tables[tableName].push(newRow);
-            return { type: 'message', data: `1 fila insertada en ${tableName}` };
+        splitTuples(str) {
+            const result = [];
+            let depth = 0, current = '';
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i];
+                if (ch === '(') { depth++; if (depth === 1) continue; }
+                if (ch === ')') { depth--; if (depth === 0) { result.push(current.trim()); current = ''; continue; } }
+                if (ch === ',' && depth === 0) continue; // separador entre tuplas (fuera de paréntesis)
+                current += ch;
+            }
+            return result;
         }
 
         parseValues(str) {
@@ -497,6 +634,68 @@ GROUP BY d.id, d.nombre, p.nombre;`
             if (current) result.push(current.trim());
             
             return result.map(v => this.parseValue(v));
+        }
+
+        // --- Generar script MySQL completo de la BD actual ---
+        generateFullSQL() {
+            const lines = [];
+            lines.push('-- ========================================');
+            lines.push('--  BASE DE DATOS: empresa (MySQL)');
+            lines.push('--  Generado por el Laboratorio SQL');
+            lines.push('-- ========================================');
+            lines.push('');
+            lines.push('CREATE DATABASE IF NOT EXISTS empresa;');
+            lines.push('USE empresa;');
+            lines.push('');
+
+            const typeMap = { 'number': 'DECIMAL(12,2)', 'string': 'VARCHAR(150)', 'object': 'TEXT' };
+            for (const [tableName, rows] of Object.entries(this.tables)) {
+                // Schema: usar definiciones guardadas en this.schemas si existen
+                lines.push(`-- Tabla: ${tableName}`);
+                lines.push(`CREATE TABLE ${tableName} (`);
+                const schema = this.schemas[tableName];
+                if (schema && schema.length > 0) {
+                    const colDefs = schema.map((c, i) => {
+                        const pk = c.pk ? ' PRIMARY KEY AUTO_INCREMENT' : '';
+                        const comma = i < schema.length - 1 ? ',' : '';
+                        return `  ${c.name} ${c.type}${pk}${comma}`;
+                    });
+                    lines.push(colDefs.join('\n'));
+                } else if (rows.length > 0) {
+                    const sample = rows[0];
+                    const cols = Object.keys(sample);
+                    const colDefs = cols.map((c, i) => {
+                        const t = typeMap[typeof sample[c]] || 'VARCHAR(150)';
+                        const pk = c === 'id' ? ' PRIMARY KEY AUTO_INCREMENT' : '';
+                        const comma = i < cols.length - 1 ? ',' : '';
+                        return `  ${c} ${t}${pk}${comma}`;
+                    });
+                    lines.push(colDefs.join('\n'));
+                } else {
+                    lines.push('  id INT PRIMARY KEY AUTO_INCREMENT');
+                }
+                lines.push(');');
+                lines.push('');
+
+                // Data
+                if (rows.length > 0) {
+                    const cols = Object.keys(rows[0]);
+                    const colList = cols.join(', ');
+                    lines.push(`INSERT INTO ${tableName} (${colList}) VALUES`);
+                    const valueLines = rows.map(r => {
+                        const vals = cols.map(c => {
+                            const v = r[c];
+                            if (v === null) return 'NULL';
+                            if (typeof v === 'number') return String(v);
+                            return `'${String(v).replace(/'/g, "''")}'`;
+                        });
+                        return `  (${vals.join(', ')})`;
+                    });
+                    lines.push(valueLines.join(',\n') + ';');
+                    lines.push('');
+                }
+            }
+            return lines.join('\n');
         }
 
         // --- DML: UPDATE ---
@@ -545,14 +744,42 @@ GROUP BY d.id, d.nombre, p.nombre;`
 
         // --- DDL: CREATE TABLE ---
         executeCreateTable(sql) {
-            const match = sql.match(/^CREATE\s+TABLE\s+(\w+)\s*\(([^)]+)\)/is);
+            const match = sql.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\(([^;]+)\)/is);
             if (!match) throw new Error('Sintaxis CREATE TABLE no reconocida');
-            
-            const [, tableName] = match;
+
+            const [, tableName, body] = match;
             if (this.tables[tableName]) throw new Error(`Tabla '${tableName}' ya existe`);
-            
+
+            // Parsear definiciones de columnas
+            const cols = this.parseColumnDefs(body);
+            this.schemas[tableName] = cols;
             this.tables[tableName] = [];
-            return { type: 'message', data: `Tabla '${tableName}' creada (vacía)` };
+            return { type: 'message', data: `Tabla '${tableName}' creada (${cols.length} columna(s))` };
+        }
+
+        parseColumnDefs(body) {
+            const defs = [];
+            // Separar por comas a nivel superior (respetando paréntesis)
+            let depth = 0, current = '';
+            for (let i = 0; i < body.length; i++) {
+                const ch = body[i];
+                if (ch === '(') depth++;
+                if (ch === ')') depth--;
+                if (ch === ',' && depth === 0) { defs.push(current.trim()); current = ''; }
+                else current += ch;
+            }
+            if (current.trim()) defs.push(current.trim());
+
+            const cols = [];
+            defs.forEach(def => {
+                const tokens = def.trim().split(/\s+/);
+                const colName = tokens[0];
+                if (!colName || /^(PRIMARY|FOREIGN|KEY|CONSTRAINT|UNIQUE|INDEX|CHECK)$/i.test(colName)) return;
+                let colType = (tokens[1] || 'VARCHAR(150)').toUpperCase();
+                const isPk = /PRIMARY\s+KEY/i.test(def);
+                cols.push({ name: colName, type: colType, pk: isPk });
+            });
+            return cols;
         }
 
         executeDropTable(sql) {
@@ -560,7 +787,9 @@ GROUP BY d.id, d.nombre, p.nombre;`
             if (!match) throw new Error('Sintaxis DROP TABLE no reconocida');
             
             const [, tableName] = match;
+            if (!this.tables[tableName]) throw new Error(`Tabla '${tableName}' no existe`);
             delete this.tables[tableName];
+            delete this.schemas[tableName];
             return { type: 'message', data: `Tabla '${tableName}' eliminada` };
         }
 
@@ -576,6 +805,44 @@ GROUP BY d.id, d.nombre, p.nombre;`
         }
 
         executeAlterTable(sql) {
+            const upper = sql.toUpperCase();
+            const tableNameMatch = sql.match(/ALTER\s+TABLE\s+(\w+)/i);
+            if (!tableNameMatch) throw new Error('Sintaxis ALTER TABLE no reconocida');
+            const tableName = tableNameMatch[1];
+            if (!this.tables[tableName]) throw new Error(`Tabla '${tableName}' no existe`);
+            if (!this.schemas[tableName]) this.schemas[tableName] = [];
+
+            if (/\bADD\s+(?:COLUMN\s+)?(\w+)/i.test(sql)) {
+                const colMatch = sql.match(/ADD\s+(?:COLUMN\s+)?(\w+)\s+([\w()]+)/i);
+                if (!colMatch) throw new Error('No se pudo parsear ADD COLUMN');
+                const colName = colMatch[1];
+                const colType = (colMatch[2] || 'VARCHAR(150)').toUpperCase();
+                if (!this.schemas[tableName].some(c => c.name === colName)) {
+                    this.schemas[tableName].push({ name: colName, type: colType, pk: colName === 'id' });
+                }
+                this.tables[tableName].forEach(row => { if (!(colName in row)) row[colName] = null; });
+                return { type: 'message', data: `Columna '${colName}' agregada a '${tableName}'` };
+            }
+
+            if (/\bMODIFY\s+COLUMN\b/i.test(upper) || /\bMODIFY\b/i.test(sql)) {
+                const modMatch = sql.match(/MODIFY\s+(?:COLUMN\s+)?(\w+)\s+([\w()]+)/i);
+                if (!modMatch) throw new Error('No se pudo parsear MODIFY COLUMN');
+                const colName = modMatch[1];
+                const colType = (modMatch[2] || 'VARCHAR(150)').toUpperCase();
+                const col = this.schemas[tableName].find(c => c.name === colName);
+                if (col) col.type = colType;
+                return { type: 'message', data: `Columna '${colName}' modificada en '${tableName}'` };
+            }
+
+            if (/\bDROP\s+COLUMN\b/i.test(upper)) {
+                const dropMatch = sql.match(/DROP\s+COLUMN\s+(\w+)/i);
+                if (!dropMatch) throw new Error('No se pudo parsear DROP COLUMN');
+                const colName = dropMatch[1];
+                this.tables[tableName].forEach(row => { delete row[colName]; });
+                this.schemas[tableName] = this.schemas[tableName].filter(c => c.name !== colName);
+                return { type: 'message', data: `Columna '${colName}' eliminada de '${tableName}'` };
+            }
+
             return { type: 'message', data: `ALTER TABLE simulado: ${sql}` };
         }
 
@@ -617,6 +884,11 @@ GROUP BY d.id, d.nombre, p.nombre;`
             this.resizer = document.getElementById('resizer');
             this.editorPanel = document.querySelector('.editor-panel');
             this.resultsPanel = document.querySelector('.results-panel');
+            this.historyList = document.getElementById('historyList');
+            this.saveBtn = document.getElementById('saveBtn');
+            this.restoreBtn = document.getElementById('restoreBtn');
+            this.resetBtn = document.getElementById('resetBtn');
+            this.snapshotStatus = document.getElementById('snapshotStatus');
 
             this.init();
         }
@@ -662,6 +934,77 @@ GROUP BY d.id, d.nombre, p.nombre;`
             // Buttons
             this.runBtn.addEventListener('click', () => this.runQuery());
             this.clearBtn.addEventListener('click', () => this.clearEditor());
+            this.saveBtn.addEventListener('click', () => this.saveState());
+            this.restoreBtn.addEventListener('click', () => this.restoreState());
+            this.resetBtn.addEventListener('click', () => this.resetState());
+
+            const historyToggle = document.getElementById('historyToggle');
+            const historyPanel = document.getElementById('historyPanel');
+            if (historyToggle && historyPanel) {
+                historyToggle.addEventListener('click', () => {
+                    historyPanel.classList.toggle('open');
+                    historyToggle.classList.toggle('active');
+                });
+            }
+
+            // Modal: ver SQL completo
+            const sqlViewBtn = document.getElementById('sqlViewBtn');
+            const sqlModal = document.getElementById('sqlModal');
+            const sqlModalCode = document.getElementById('sqlModalCode');
+            const sqlModalClose = document.getElementById('sqlModalClose');
+            const sqlModalBackdrop = document.getElementById('sqlModalBackdrop');
+            const sqlCopyBtn = document.getElementById('sqlCopyBtn');
+            const tabFull = document.getElementById('tabFull');
+            const tabExec = document.getElementById('tabExec');
+            if (sqlViewBtn && sqlModal) {
+                let currentTab = 'full';
+                const renderModal = () => {
+                    if (currentTab === 'full') {
+                        sqlModalCode.textContent = this.engine.generateFullSQL();
+                    } else {
+                        const exec = this.engine.getExecutedScript();
+                        sqlModalCode.textContent = exec.length ? exec : '-- Aún no has ejecutado consultas con éxito.\n-- Cada código/ejemplo que se ejecute se acumula aquí.';
+                    }
+                };
+                sqlViewBtn.addEventListener('click', () => {
+                    currentTab = 'full';
+                    tabFull.classList.add('active');
+                    tabExec.classList.remove('active');
+                    renderModal();
+                    sqlModal.classList.add('open');
+                    sqlModal.setAttribute('aria-hidden', 'false');
+                });
+                tabFull.addEventListener('click', () => {
+                    currentTab = 'full';
+                    tabFull.classList.add('active');
+                    tabExec.classList.remove('active');
+                    renderModal();
+                });
+                tabExec.addEventListener('click', () => {
+                    currentTab = 'exec';
+                    tabExec.classList.add('active');
+                    tabFull.classList.remove('active');
+                    renderModal();
+                });
+                const closeModal = () => {
+                    sqlModal.classList.remove('open');
+                    sqlModal.setAttribute('aria-hidden', 'true');
+                };
+                sqlModalClose.addEventListener('click', closeModal);
+                sqlModalBackdrop.addEventListener('click', closeModal);
+                sqlCopyBtn.addEventListener('click', () => {
+                    const txt = sqlModalCode.textContent;
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(txt).then(() => {
+                            sqlCopyBtn.textContent = ' ¡Copiado!';
+                            setTimeout(() => { sqlCopyBtn.innerHTML = ' Copiar'; }, 1500);
+                        });
+                    }
+                });
+            }
+
+            // Load query from index (via URL ?q= or sessionStorage)
+            this.loadFromExternal();
 
             // Example select
             this.exampleSelect.addEventListener('change', (e) => {
@@ -765,10 +1108,12 @@ GROUP BY d.id, d.nombre, p.nombre;`
             // Simular latencia de red
             setTimeout(() => {
                 const start = performance.now();
-                const result = this.engine.execute(sql);
+                const result = this.engine.executeScript(sql);
                 const elapsed = (performance.now() - start).toFixed(2);
 
                 this.queryTime.textContent = `${elapsed} ms`;
+                this.engine.addHistory(sql, result.type);
+                this.renderHistory();
 
                 switch (result.type) {
                     case 'table':
@@ -791,6 +1136,79 @@ GROUP BY d.id, d.nombre, p.nombre;`
                 this.runBtn.disabled = false;
                 this.runBtn.innerHTML = '▶ Ejecutar';
             }, 50);
+        }
+
+        renderHistory() {
+            if (!this.historyList) return;
+            if (this.engine.history.length === 0) {
+                this.historyList.innerHTML = '<li class="history-empty">Sin consultas ejecutadas</li>';
+                return;
+            }
+            this.historyList.innerHTML = this.engine.history.map(h => {
+                const cls = h.result === 'error' ? 'err' : (h.result === 'table' ? 'ok' : 'msg');
+                return `<li class="history-item" data-sql="${this.escapeAttr(h.full)}">
+                    <span class="history-time">${h.time}</span>
+                    <span class="history-badge ${cls}">${h.result}</span>
+                    <pre class="history-sql">${this.escapeHtml(h.sql)}</pre>
+                </li>`;
+            }).join('');
+            this.historyList.querySelectorAll('.history-item').forEach(li => {
+                li.addEventListener('click', () => {
+                    this.editor.value = li.dataset.sql;
+                    this.updateLineNumbers();
+                    this.updateCursorPosition();
+                    this.editor.focus();
+                    this.updateStatus('Consulta cargada desde historial');
+                });
+            });
+        }
+
+        saveState() {
+            this.engine.saveSnapshot();
+            if (this.snapshotStatus) {
+                this.snapshotStatus.textContent = `Guardado a las ${new Date().toLocaleTimeString()}`;
+                this.snapshotStatus.style.opacity = '1';
+                setTimeout(() => { this.snapshotStatus.style.opacity = '0.5'; }, 2000);
+            }
+            this.updateStatus('Estado guardado (snapshot)');
+        }
+
+        restoreState() {
+            if (this.engine.restoreSnapshot()) {
+                this.updateStatus('Restaurado a versión anterior');
+                this.showMessage('Base de datos restaurada al snapshot guardado.');
+            } else {
+                this.showMessage('No hay snapshot guardado. Usa "Guardar estado" primero.');
+            }
+        }
+
+        resetState() {
+            this.engine.resetTables();
+            this.updateStatus('Base de datos reiniciada a datos de ejemplo');
+            this.showMessage('Todas las modificaciones descartadas. Datos originales restaurados.');
+        }
+
+        loadFromExternal() {
+            let sql = '';
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('q')) sql = decodeURIComponent(params.get('q'));
+                else if (sessionStorage.getItem('labQuery')) {
+                    sql = sessionStorage.getItem('labQuery');
+                    sessionStorage.removeItem('labQuery');
+                }
+            } catch (e) {}
+            if (sql) {
+                this.editor.value = sql;
+                this.updateLineNumbers();
+                this.updateCursorPosition();
+                this.updateStatus('Consulta precargada desde la presentación');
+                this.editor.focus();
+            }
+        }
+
+        escapeAttr(str) {
+            return str.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
 
         showTable(data) {

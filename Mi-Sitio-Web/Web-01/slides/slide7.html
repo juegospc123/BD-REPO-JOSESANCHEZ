@@ -1,0 +1,66 @@
+<style>
+/* Slide 7: Keys */
+.key-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+    padding: clamp(1rem, 2vw, 1.25rem); margin: 0.4rem 0;
+}
+.key-card h3 { font-size: clamp(0.9rem, 1.3vw, 1rem); font-weight: 600; margin-bottom: 0.3rem; color: var(--fg); }
+.key-card p { font-size: clamp(0.8rem, 1.2vw, 0.85rem); color: var(--fg-muted); margin: 0.2rem 0; line-height: 1.5; }
+.key-card code { font-family: var(--font-mono); color: var(--accent); background: rgba(61, 140, 241, 0.1); padding: 0.1rem 0.3rem; border-radius: 3px; }
+</style>
+
+<!-- SLIDE 7: KEYS -->
+<div class="slide keys" id="slide7">
+    <div class="slide-content" style="max-width: 850px; margin: 0 auto;">
+        <div class="section-header" style="margin-bottom: 0.8rem;">
+            <span class="section-tag">Integridad</span>
+            <h2>Primary Keys & Foreign Keys</h2>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+            <div class="key-card">
+                <h3>Primary Key</h3>
+                <p>Identifica únicamente cada fila. No admite <code>NULL</code>, debe ser única.</p>
+            </div>
+            <div class="key-card">
+                <h3>Foreign Key</h3>
+                <p>Referencia la PK de otra tabla. Garantiza integridad referencial.</p>
+            </div>
+        </div>
+
+        <div class="callout-note" data-label="SERIAL" style="border-radius: 10px; padding: 0.6rem 0.85rem; margin: 0.3rem 0;">
+            <h4 style="font-size: 0.85rem; margin-bottom: 0.2rem;">SERIAL — Auto-incremental</h4>
+            <p style="font-size: 0.72rem; margin: 0; line-height: 1.5;">Genera valores únicos automáticamente. Ideal para IDs primarios.</p>
+        </div>
+
+        <div class="query-card" style="margin: 0.3rem 0;">
+            <header>PRIMARY KEY</header>
+            <pre><code><span class="kw">CREATE TABLE</span> empleados (
+    <span class="id">id</span> <span class="kw">SERIAL PRIMARY KEY</span><span class="op">,</span>
+    <span class="id">nombre</span> <span class="kw">VARCHAR</span>(50)<span class="op">,</span>
+    <span class="id">depto_id</span> <span class="kw">INT</span>
+)<span class="op">;</span></code></pre>
+        </div>
+
+        <div class="code-card" style="margin: 0.3rem 0;">
+            <header>Foreign Key</header>
+            <pre><code style="font-size: 0.58px;"><span class="kw">CREATE TABLE</span> departamentos (
+    <span class="id">id</span> <span class="kw">SERIAL PRIMARY KEY</span><span class="op">,</span>
+    <span class="id">nombre</span> <span class="kw">VARCHAR</span>(50)
+)<span class="op">;</span>
+
+<span class="kw">CREATE TABLE</span> empleados (
+    <span class="id">id</span> <span class="kw">SERIAL PRIMARY KEY</span><span class="op">,</span>
+    <span class="id">nombre</span> <span class="kw">VARCHAR</span>(50)<span class="op">,</span>
+    <span class="id">dept</span> <span class="kw">INT</span><span class="op">,</span>
+    <span class="kw">FOREIGN KEY</span> (<span class="id">dept</span>)
+    <span class="kw">REFERENCES</span> departamentos(<span class="id">id</span>)
+)<span class="op">;</span></code></pre>
+        </div>
+
+        <div class="callout-tip" data-label="Convención" style="border-radius: 10px; padding: 0.55rem 0.8rem; margin: 0.3rem 0; background: rgba(4, 84, 187, 0.1); border-left: 3px solid var(--accent-dark);">
+            <h4 style="font-size: 0.8rem; margin-bottom: 0.2rem;">Nomenclatura recomendada</h4>
+            <p style="font-size: 0.68px; margin: 0; line-height: 1.5;">FK como <code>tabla_id</code> (ej: <code>dept_id</code> → <code>departamentos.id</code>). Mejora legibilidad y mantenimiento.</p>
+        </div>
+    </div>
+</div>

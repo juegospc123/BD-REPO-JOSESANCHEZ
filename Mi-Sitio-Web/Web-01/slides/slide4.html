@@ -1,0 +1,99 @@
+<style>
+/* Slide 4: Consultas */
+.where-badge {
+    display: inline-block; font-size: 0.55rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 0.3rem;
+}
+.operators-grid {
+    display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0.3rem 0;
+    font-family: var(--font-mono); font-size: 0.62rem;
+}
+.operators-grid span {
+    background: var(--border); padding: 0.2rem 0.4rem; border-radius: 4px;
+    color: var(--accent);
+}
+.query-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.4rem; margin: 0.3rem 0; overflow: hidden;
+}
+.query-card header {
+    font-size: 0.55rem; font-weight: 600; color: var(--fg-muted);
+    text-transform: uppercase; letter-spacing: 0.08em; padding: 0.25rem 0.5rem;
+}
+.query-card pre { padding: 0.5rem 0.6rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.65rem; line-height: 1.3; color: var(--fg); margin: 0; }
+.query-card .kw { color: #c23037; }
+.query-card .str { color: #8c8c8c; }
+.query-card .num { color: #3d8cf1; }
+.query-card .op { color: #d5d5d5; }
+.query-card .id { color: #d5d5d5; }
+</style>
+
+<!-- SLIDE 4: CONSULTAS BÁSICAS -->
+<div class="slide consultas" id="slide4">
+    <div class="slide-content" style="max-width: 850px; margin: 0 auto;">
+        <div class="section-header" style="margin-bottom: 0.8rem;">
+            <span class="section-tag">DQL</span>
+            <h2>Consultas Básicas (SELECT)</h2>
+        </div>
+
+        <!-- SELECT row -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+            <div class="query-card">
+                <header>SELECT *</header>
+                <pre><code><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados<span class="op">;</span></code></pre>
+            </div>
+            <div class="query-card">
+                <header>Columnas específicas</header>
+                <pre><code><span class="kw">SELECT</span> <span class="id">nombre</span><span class="op">,</span> <span class="id">salario</span>
+<span class="kw">FROM</span> empleados<span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <!-- WHERE section -->
+        <div style="margin-top: 0.6rem;">
+            <div class="where-badge">Filtrado con WHERE</div>
+            <div class="operators-grid">
+                <span>=</span><span>&gt;</span><span>&lt;</span><span>&gt;=</span><span>&lt;=</span><span>&lt;&gt;</span>
+                <span>LIKE</span><span>IN</span><span>BETWEEN</span><span>IS NULL</span><span>AND</span><span>OR</span><span>NOT</span>
+            </div>
+        </div>
+
+        <!-- WHERE row -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.3rem 0;">
+            <div class="query-card">
+                <header>Igualdad</header>
+                <pre><code><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">WHERE</span> <span class="id">departamento</span> <span class="op">=</span> <span class="str">'IT'</span><span class="op">;</span></code></pre>
+            </div>
+            <div class="query-card">
+                <header>Comparación</header>
+                <pre><code><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">WHERE</span> <span class="id">salario</span> <span class="op">&gt;</span> <span class="num">3000.00</span><span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <div class="query-card" style="margin: 0.3rem 0;">
+            <header>Patrón LIKE</header>
+            <pre><code><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">WHERE</span> <span class="id">nombre</span> <span class="kw">LIKE</span> <span class="str">'A%'</span><span class="op">;</span></code></pre>
+        </div>
+
+        <!-- ORDER BY section -->
+        <div style="margin-top: 0.5rem;">
+            <div class="where-badge">Ordenamiento con ORDER BY</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.2rem;">
+            <div class="query-card">
+                <header>Descendente</header>
+                <pre><code><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">ORDER BY</span> <span class="id">salario</span> <span class="kw">DESC</span><span class="op">;</span></code></pre>
+            </div>
+            <div class="query-card">
+                <header>Ascendente</header>
+                <pre><code><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">ORDER BY</span> <span class="id">nombre</span> <span class="kw">ASC</span><span class="op">;</span></code></pre>
+            </div>
+        </div>
+    </div>
+</div>

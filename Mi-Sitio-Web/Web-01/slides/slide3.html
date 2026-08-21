@@ -1,0 +1,124 @@
+<style>
+/* Shared slide styles */
+.code-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    margin: 0.5rem 0; overflow: hidden; transition: all 0.2s;
+    flex: 1; min-height: 0;
+}
+.code-card:hover { border-color: var(--accent); box-shadow: 0 8px 20px rgba(4, 84, 187, 0.1); }
+.code-card header {
+    padding: 0.35rem 0.65rem; background: var(--bg-elevated); border-bottom: 1px solid var(--border);
+    font-size: 0.58rem; font-weight: 600; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.1em;
+}
+.code-card pre { padding: 0.5rem 0.65rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.68rem; line-height: 1.4; color: var(--fg); }
+.code-card code { font-family: inherit; color: inherit; }
+.code-card .kw { color: #c23037; }
+.code-card .fn { color: #3d8cf1; }
+.code-card .str { color: #8c8c8c; }
+.code-card .num { color: #3d8cf1; }
+.code-card .com { color: #7b7b7b; }
+.code-card .op { color: #d5d5d5; }
+.code-card .id { color: #d5d5d5; }
+</style>
+
+<!-- SLIDE 3: DDL / DML -->
+<div class="slide ddl-mml" id="slide3">
+    <div class="slide-content" style="max-width: 850px; margin: 0 auto;">
+        <div class="section-header" style="margin-bottom: 0.8rem;">
+            <span class="section-tag">DDL & DML</span>
+            <h2>Definición y Manipulación de Datos</h2>
+        </div>
+
+        <!-- Row 1: CREATE DATABASE + CREATE TABLE -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.4rem 0;">
+            <div class="code-card">
+                <header>CREATE DATABASE</header>
+                <pre><code><span class="kw">CREATE DATABASE</span> mi_base_de_datos<span class="op">;</span></code></pre>
+            </div>
+            <div class="code-card">
+                <header>CREATE TABLE</header>
+                <pre><code><span class="kw">CREATE TABLE</span> empleados (
+    <span class="id">id</span> <span class="kw">INT PRIMARY KEY</span><span class="op">,</span>
+    <span class="id">nombre</span> <span class="kw">VARCHAR</span>(50)<span class="op">,</span>
+    <span class="id">departamento</span> <span class="kw">VARCHAR</span>(50)<span class="op">,</span>
+    <span class="id">salario</span> <span class="kw">DECIMAL</span>(10<span class="op">,</span> 2)
+)<span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <!-- Row 2: INSERT simple + INSERT múltiple -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+            <div class="code-card">
+                <header>INSERT simple</header>
+                <pre><code><span class="kw">INSERT INTO</span> empleados (<span class="id">id</span><span class="op">,</span><span class="id">nombre</span><span class="op">,</span><span class="id">depto</span><span class="op">,</span><span class="id">salario</span>)
+<span class="kw">VALUES</span> (1<span class="op">,</span> <span class="str">'Juan Pérez'</span><span class="op">,</span> <span class="str">'RRHH'</span><span class="op">,</span> 3000.00)<span class="op">;</span></code></pre>
+            </div>
+            <div class="code-card">
+                <header>INSERT múltiple</header>
+                <pre><code><span class="kw">INSERT INTO</span> empleados (<span class="id">id</span><span class="op">,</span><span class="id">nombre</span><span class="op">,</span><span class="id">depto</span><span class="op">,</span><span class="id">salario</span>)
+<span class="kw">VALUES</span>
+(2<span class="op">,</span> <span class="str">'Ana Gómez'</span><span class="op">,</span> <span class="str">'Finanzas'</span><span class="op">,</span> 3500.00)<span class="op">,</span>
+(3<span class="op">,</span> <span class="str">'Luis Martínez'</span><span class="op">,</span> <span class="str">'IT'</span><span class="op">,</span> 4000.00)<span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <!-- Row 3: UPDATE + DELETE -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+            <div class="code-card">
+                <header>UPDATE</header>
+                <pre><code><span class="kw">UPDATE</span> empleados
+<span class="kw">SET</span> <span class="id">salario</span> <span class="op">=</span> 3200.00
+<span class="kw">WHERE</span> <span class="id">id</span> <span class="op">=</span> 2<span class="op">;</span></code></pre>
+            </div>
+            <div class="code-card">
+                <header>DELETE</header>
+                <pre><code><span class="kw">DELETE FROM</span> empleados
+<span class="kw">WHERE</span> <span class="id">id</span> <span class="op">=</span> 1<span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <!-- Row 4: ALTER add + ALTER drop -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+            <div class="code-card">
+                <header>ALTER - Add</header>
+                <pre><code><span class="kw">ALTER TABLE</span> empleados
+<span class="kw">ADD</span> <span class="id">fecha_contratacion</span> <span class="kw">DATE</span><span class="op">;</span></code></pre>
+            </div>
+            <div class="code-card">
+                <header>ALTER - Drop</header>
+                <pre><code><span class="kw">ALTER TABLE</span> empleados
+<span class="kw">DROP COLUMN</span> <span class="id">fecha_contratacion</span><span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <!-- Row 5: DROP TABLE + DROP CASCADE -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+            <div class="code-card">
+                <header>DROP TABLE</header>
+                <pre><code><span class="kw">DROP TABLE</span> empleados<span class="op">;</span></code></pre>
+            </div>
+            <div class="code-card">
+                <header>DROP CASCADE</header>
+                <pre><code><span class="kw">DROP TABLE</span> empleados <span class="kw">CASCADE</span><span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <!-- Row 6: TRUNCATE + DROP DATABASE -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+            <div class="code-card">
+                <header>TRUNCATE</header>
+                <pre><code><span class="kw">TRUNCATE TABLE</span> empleados<span class="op">;</span></code></pre>
+            </div>
+            <div class="code-card">
+                <header>DROP DATABASE</header>
+                <pre><code><span class="kw">DROP DATABASE</span> mi_bd<span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <!-- Footnotes -->
+        <div style="margin-top: 0.4rem; font-size: 0.68rem; color: var(--fg-muted); display: flex; gap: 0.8rem; flex-wrap: wrap;">
+            <span style="display: flex; align-items: center; gap: 0.25rem;">⚠️ <strong>DELETE sin WHERE</strong> borra toda la tabla</span>
+            <span style="display: flex; align-items: center; gap: 0.25rem;">⚡ <strong>TRUNCATE</strong> reinicia auto-increment, no activa triggers</span>
+        </div>
+    </div>
+</div>

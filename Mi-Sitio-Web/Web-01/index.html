@@ -1,394 +1,804 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Guía Técnica de SQL — Base de Datos 2026</title>
-    <link rel="stylesheet" href="css/styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL — Guía Interactiva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#131313;--bg-elevated:#1a1a1a;--bg-card:#1e1e1e;--bg-sidebar:#202023;
+--fg:#d5d5d5;--fg-muted:#8c8c8c;--accent:#3d8cf1;--accent-dark:#0454bb;
+--accent-darker:#11366a;--muted:#7b7b7b;--border:#292c2d;--border-light:#3c3c3c;
+--danger:#c23037;--font-mono:'JetBrains Mono',monospace;--font-sans:'Space Grotesk',sans-serif;
+--nav-h:60px;--sidebar-w:290px;
+}
+@media(prefers-color-scheme:light){
+:root{--bg:#fafafa;--bg-elevated:#ffffff;--bg-card:#f5f5f5;--bg-sidebar:#f0f0f0;
+--fg:#131313;--fg-muted:#5a5a5a;--accent:#0454bb;--accent-dark:#11366a;
+--muted:#8c8c8c;--border:#d5d5d5;--border-light:#e0e0e0;}
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font-sans);background:var(--bg);color:var(--fg);min-height:100vh;overflow-x:hidden;}
+::selection{background:var(--accent);color:var(--bg);}
+body::before{content:'';position:fixed;inset:0;
+background:radial-gradient(ellipse 80% 50% at 50% -20%,var(--accent-darker) 0%,transparent 50%),
+radial-gradient(circle at 20% 80%,var(--accent-dark) 0%,transparent 40%);
+opacity:.12;pointer-events:none;z-index:-1;}
+
+/* Layout */
+.app{display:flex;min-height:100vh;}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--bg-sidebar);border-right:1px solid var(--border);
+padding:1.25rem 0;display:flex;flex-direction:column;gap:.4rem;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sidebar-brand{font-weight:700;font-size:1.15rem;color:var(--accent);padding:0 1.25rem 1rem;letter-spacing:-.02em;}
+.sidebar-label{font-size:.62rem;text-transform:uppercase;letter-spacing:.12em;color:var(--fg-muted);padding:0 1.25rem;margin-top:.5rem;}
+.nav-btn{width:calc(100% - 1.5rem);margin:0 .75rem;padding:.6rem .9rem;background:transparent;border:1px solid var(--border-light);
+border-radius:8px;color:var(--fg-muted);font-size:.85rem;font-weight:500;text-align:left;cursor:pointer;
+transition:all .2s;font-family:var(--font-sans);display:flex;align-items:center;gap:.6rem;}
+.nav-btn .dot{width:7px;height:7px;border-radius:50%;background:var(--border-light);flex-shrink:0;transition:all .2s;}
+.nav-btn:hover{border-color:var(--accent);color:var(--fg);}
+.nav-btn.active{border-color:var(--accent);background:rgba(61,140,241,.14);color:var(--accent);}
+.nav-btn.active .dot{background:var(--accent);box-shadow:0 0 8px var(--accent);}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0;}
+.topbar{height:var(--nav-h);flex-shrink:0;border-bottom:1px solid var(--border);
+background:rgba(26,26,26,.9);backdrop-filter:blur(20px);display:flex;align-items:center;gap:1rem;padding:0 1.5rem;position:sticky;top:0;z-index:50;}
+.topbar .crumb{font-size:.85rem;color:var(--fg-muted);}
+.topbar .crumb b{color:var(--fg);}
+.progress{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--accent-dark),var(--accent));transform-origin:left;transform:scaleX(0);transition:transform .15s;}
+
+.canvas{flex:1;overflow-y:auto;padding:clamp(1rem,3vw,2.25rem);scroll-snap-type:y mandatory;}
+.slide{min-height:calc(100vh - var(--nav-h));scroll-snap-align:start;display:none;animation:fade .4s ease;}
+.slide.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.wrap{max-width:1000px;margin:0 auto;width:100%;}
+.tag{display:inline-block;font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);margin-bottom:.5rem;}
+.slide h1{font-size:clamp(2.5rem,7vw,4.5rem);font-weight:700;letter-spacing:-.03em;line-height:1.05;}
+.slide h2{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin-bottom:.75rem;}
+.lead{color:var(--fg-muted);font-size:clamp(.95rem,1.6vw,1.1rem);max-width:680px;line-height:1.6;margin-bottom:1.5rem;}
+
+/* Grid lateral: aprovecha los costados */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0;}
+.grid-l{display:grid;grid-template-columns:1.4fr 1fr;gap:1rem;margin:1rem 0;align-items:start;}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.25rem;transition:all .25s;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent-dark),var(--accent));opacity:0;transition:opacity .25s;}
+.card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 16px 34px rgba(4,84,187,.12);}
+.card:hover::before{opacity:1;}
+.card h3{font-size:1rem;font-weight:600;margin-bottom:.4rem;}
+.card p{font-size:.85rem;color:var(--fg-muted);line-height:1.55;margin:0;}
+.card code{font-family:var(--font-mono);color:var(--accent);font-size:.82em;}
+
+/* Comando */
+.cmd{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:.7rem .9rem;margin:.55rem 0;transition:all .2s;cursor:pointer;}
+.cmd:hover{border-color:var(--accent);background:rgba(61,140,241,.05);}
+.cmd .nm{font-weight:600;font-size:.85rem;color:var(--fg);display:block;margin-bottom:.2rem;}
+.cmd .ds{font-size:.74rem;color:var(--fg-muted);line-height:1.4;}
+.cmd pre{font-family:var(--font-mono);font-size:.72rem;background:#0a0a0a;border-radius:6px;padding:.5rem .6rem;margin-top:.45rem;overflow-x:auto;color:var(--fg);}
+.cmd .kw{color:#c23037;}.cmd .st{color:#8c8c8c;}.cmd .nm2{color:#3d8cf1;}.cmd .op{color:#d5d5d5;}
+
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.5rem 0;}
+.chip{background:var(--border);padding:.2rem .5rem;border-radius:5px;color:var(--accent);font-family:var(--font-mono);font-size:.68rem;}
+
+.note{border-left:4px solid var(--accent);background:rgba(61,140,241,.08);padding:.9rem 1.1rem;border-radius:0 12px 12px 0;margin:1rem 0;}
+.note b{color:var(--accent);}
+.note.tip{border-color:var(--accent-dark);background:rgba(4,84,187,.1);}
+.note.tip b{color:var(--accent-dark);}
+.note.warn{border-color:var(--danger);background:rgba(194,48,55,.1);}
+.note.warn b{color:var(--danger);}
+
+table.t{width:100%;border-collapse:collapse;font-size:.78rem;margin:1rem 0;}
+table.t th,table.t td{padding:.55rem .7rem;text-align:left;border-bottom:1px solid var(--border);}
+table.t th{background:var(--bg-elevated);color:var(--accent);text-transform:uppercase;font-size:.7rem;letter-spacing:.05em;}
+table.t tr:hover td{background:rgba(61,140,241,.05);}
+table.t code{font-family:var(--font-mono);color:var(--accent);background:rgba(61,140,241,.1);padding:.1rem .35rem;border-radius:4px;}
+
+.hero-foot{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border-light);font-size:.78rem;color:var(--fg-muted);}
+
+.lab-cta{background:linear-gradient(135deg,var(--accent-dark),var(--accent),var(--accent-dark));border-radius:14px;padding:1.6rem;text-align:center;color:var(--bg);max-width:460px;margin:1.5rem auto 0;}
+.lab-cta p{font-weight:600;font-size:1.05rem;margin-bottom:.4rem;}
+.lab-cta a{display:inline-block;margin-top:.6rem;background:var(--bg);color:var(--accent-dark);text-decoration:none;font-weight:700;padding:.55rem 1.4rem;border-radius:9px;}
+.swatches{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:1.5rem;}
+.swatch{font-family:var(--font-mono);font-size:.68rem;padding:.35rem .6rem;background:var(--bg-card);border:1px solid var(--border);border-radius:7px;color:var(--fg-muted);}
+
+/* Detail panel lateral */
+.detail{position:fixed;top:0;right:-380px;width:360px;max-width:90vw;height:100vh;background:var(--bg-elevated);
+border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezier(.25,.46,.45,.94);overflow-y:auto;box-shadow:-20px 0 50px rgba(0,0,0,.4);}
+.detail.open{right:0;}
+.detail-h{padding:.9rem 1.1rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg-elevated);}
+.detail-h h3{font-size:1rem;font-weight:600;}
+.detail-h button{background:none;border:none;color:var(--fg-muted);font-size:1.4rem;cursor:pointer;line-height:1;}
+.detail-b{padding:1.1rem;}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:150;opacity:0;pointer-events:none;transition:opacity .3s;}
+.overlay.show{opacity:1;pointer-events:auto;}
+
+@media(max-width:1100px){.grid-l{grid-template-columns:1fr;}}
+@media(max-width:1024px){:root{--sidebar-w:0px;}.sidebar{display:none;}.topbar{left:0;}}
+@media(max-width:680px){.grid2{grid-template-columns:1fr;}.detail{width:100vw;right:-100vw;}}
+</style>
 </head>
 <body>
-    <nav class="nav-bar" id="navBar">
-        <div class="nav-brand">📚 Guía SQL 2026</div>
-        <div class="nav-links" id="navLinks">
-            <a href="#slide-intro" class="nav-link" data-slide="intro">1. Intro</a>
-            <a href="#slide-ddl" class="nav-link" data-slide="ddl">2. DDL</a>
-            <a href="#slide-dml" class="nav-link" data-slide="dml">3. DML</a>
-            <a href="#slide-advanced" class="nav-link" data-slide="advanced">4. Avanzado</a>
-            <a href="#slide-dql" class="nav-link" data-slide="dql">5. DQL</a>
-            <a href="#slide-agg" class="nav-link" data-slide="agg">6. Agregación</a>
-            <a href="#slide-joins" class="nav-link" data-slide="joins">7. Joins</a>
-            <a href="#slide-keys" class="nav-link" data-slide="keys">8. Claves</a>
-            <a href="#slide-lab" class="nav-link" data-slide="lab">🧪 Lab</a>
-        </div>
-        <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
-    </nav>
+<div class="app">
+<aside class="sidebar">
+<div class="sidebar-brand">SQL Guide</div>
+<div class="sidebar-label">Navegación</div>
+<button class="nav-btn active" data-i="0"><span class="dot"></span>Introducción</button>
+<button class="nav-btn" data-i="1"><span class="dot"></span>Conceptos</button>
+<button class="nav-btn" data-i="2"><span class="dot"></span>DDL / DML</button>
+<button class="nav-btn" data-i="3"><span class="dot"></span>Consultas (SELECT)</button>
+<button class="nav-btn" data-i="4"><span class="dot"></span>Agregación</button>
+<button class="nav-btn" data-i="5"><span class="dot"></span>Joins</button>
+<button class="nav-btn" data-i="6"><span class="dot"></span>Claves</button>
+<button class="nav-btn" data-i="7"><span class="dot"></span>Cheatsheet</button>
+<div class="sidebar-label">Recurso</div>
+<a class="nav-btn" href="lab.html" style="text-decoration:none;"><span class="dot" style="background:var(--accent);"></span>🧪 Laboratorio</a>
+</aside>
 
-    <main class="slides-container" id="slidesContainer">
-        <!-- SLIDE 1: INTRO -->
-        <section class="slide" id="slide-intro">
-            <div class="slide-content">
-                <h1>📚 Guía Técnica de SQL</h1>
-                <h2>Estructura, Manipulación y Relaciones de Datos</h2>
-                <p class="subtitle">Base de Datos — 2026</p>
-                <div class="scroll-hint">⬇ Scroll para continuar</div>
-            </div>
-        </section>
+<div class="main">
+<div class="topbar">
+<span class="crumb">SQL · <b id="crumb">Introducción</b></span>
+<div class="progress"><span id="bar"></span></div>
+</div>
 
-        <section class="slide" id="slide-ecosystem">
-            <div class="slide-content">
-                <h2>1. Introducción al Ecosistema SQL</h2>
-                <p>SQL (<strong>Structured Query Language</strong>) es el lenguaje estándar para gestionar bases de datos relacionales.</p>
-                
-                <div class="concept-grid">
-                    <div class="concept-card">
-                        <h3>🗄️ Base de Datos</h3>
-                        <p>Contenedor macro. Conjunto organizado de datos accesibles y manipulables. El "schema" general.</p>
-                    </div>
-                    <div class="concept-card">
-                        <h3>📋 Tabla</h3>
-                        <p>Estructura dentro de la BD. Almacena datos en filas y columnas. Donde vive la info propiamente dicha.</p>
-                    </div>
-                    <div class="concept-card">
-                        <h3>🔍 Consulta</h3>
-                        <p>Instrucción SQL para recuperar o manipular datos. El pedido que le hacés al motor.</p>
-                    </div>
-                </div>
+<div class="canvas" id="canvas">
 
-                <div class="example-box">
-                    <h4>💡 Analogía empresarial</h4>
-                    <p>BD corporativa = contenedor macro</p>
-                    <p>Tablas: <code>empleados</code> | <code>departamentos</code> | <code>proyectos</code></p>
-                    <p>Todas laburan juntas pero son entidades distintas.</p>
-                </div>
-            </div>
-        </section>
+<!-- SLIDE 0 -->
+<section class="slide active" id="s0">
+<div class="wrap">
+<span class="tag">Fundamentos</span>
+<h1>SQL</h1>
+<p class="lead">Lenguaje Estructurado de Consulta — guía completa para gestionar bases de datos relacionales de forma declarativa.</p>
+<div class="grid2">
+<div class="card"><h3>¿Qué es?</h3><p>SQL describe <b>qué</b> datos quieres, no <b>cómo</b> obtenerlos. El motor optimiza la ejecución.</p></div>
+<div class="card"><h3>Resolución</h3><p>Diseñado para <code>1366 × 768</code>. Navegación lateral por temas, sin scroll interno forzado.</p></div>
+</div>
+<div class="hero-foot">Usa la barra lateral para saltar entre temas · Click en cualquier comando para verlo en detalle →</div>
+</div>
+</section>
 
-        <!-- SLIDE 2: DDL -->
-        <section class="slide" id="slide-ddl">
-            <div class="slide-content">
-                <h2>2. Definición y Creación de Estructuras (DDL)</h2>
-                <p>Data Definition Language — Seteás el esqueleto de tu base de datos.</p>
+<!-- SLIDE 1 -->
+<section class="slide" id="s1">
+<div class="wrap">
+<span class="tag">Conceptos Clave</span>
+<h2>Conceptos Fundamentales</h2>
+<p class="lead">Tres piezas sostienen toda base de datos relacional. Dominar su diferencia evita el 80% de confusiones.</p>
+<div class="grid-l">
+<div class="grid2" style="margin:0;">
+<div class="card"><h3>Base de Datos</h3><p>Contenedor organizado de datos accesibles y manipulables. Agrupa múltiples tablas relacionadas.</p></div>
+<div class="card"><h3>Tabla</h3><p>Estructura con filas y columnas. Cada tabla tiene esquema propio dentro de la base de datos.</p></div>
+<div class="card"><h3>Consulta</h3><p>Instrucción SQL que recupera o manipula datos. Sintaxis declarativa, lógica expresiva.</p></div>
+<div class="card"><h3>Esquema</h3><p>Definición de tablas, columnas, tipos y restricciones. La "forma" de los datos.</p></div>
+</div>
+<div class="note"><b>Base de Datos ≠ Tabla.</b><br>La BD es el contenedor completo; la tabla es una estructura específica dentro. Ej.: BD <code>empresa</code> → tablas <code>empleados</code>, <code>departamentos</code>, <code>proyectos</code>.</div>
+</div>
+</div>
+</section>
 
-                <div class="code-block">
-                    <h4>2.1 Crear Base de Datos</h4>
-                    <pre><code>CREATE DATABASE mi_base_de_datos;</code></pre>
-                </div>
+<!-- SLIDE 2 -->
+<section class="slide" id="s2">
+<div class="wrap">
+<span class="tag">DDL & DML</span>
+<h2>Definición y Manipulación</h2>
+<p class="lead">Comandos para crear estructuras (DDL) y gestionar los datos dentro de ellas (DML).</p>
+<div class="grid2">
+<div class="cmd" data-t="CREATE DATABASE" data-d="Crea una nueva base de datos vacía."><span class="nm">CREATE DATABASE</span><span class="ds">Crea una nueva base de datos.</span><pre><span class="kw">CREATE DATABASE</span> mi_bd;</pre></div>
+<div class="cmd" data-t="CREATE TABLE" data-d="Define columnas, tipos y restricciones de una tabla."><span class="nm">CREATE TABLE</span><span class="ds">Define la estructura de una tabla.</span><pre><span class="kw">CREATE TABLE</span> empleados (
+  id <span class="nm2">INT</span> <span class="kw">PRIMARY KEY</span>,
+  nombre <span class="nm2">VARCHAR</span>(50),
+  salario <span class="nm2">DECIMAL</span>(10,2)
+);</pre></div>
+<div class="cmd" data-t="INSERT" data-d="Agrega uno o varios registros."><span class="nm">INSERT</span><span class="ds">Inserta registros en una tabla.</span><pre><span class="kw">INSERT INTO</span> empleados (id,nombre,salario)
+<span class="kw">VALUES</span> (1,<span class="st">'Juan'</span>,3000.00);</pre></div>
+<div class="cmd" data-t="UPDATE" data-d="Modifica datos existentes. Siempre filtra con WHERE."><span class="nm">UPDATE</span><span class="ds">Modifica datos existentes.</span><pre><span class="kw">UPDATE</span> empleados <span class="kw">SET</span> salario=3200
+<span class="kw">WHERE</span> id=1;</pre></div>
+<div class="cmd" data-t="DELETE" data-d="Elimina registros. Peligroso sin WHERE."><span class="nm">DELETE</span><span class="ds">Elimina registros.</span><pre><span class="kw">DELETE FROM</span> empleados <span class="kw">WHERE</span> id=1;</pre></div>
+<div class="cmd" data-t="ALTER TABLE" data-d="Agrega, quita o modifica columnas."><span class="nm">ALTER TABLE</span><span class="ds">Modifica la estructura.</span><pre><span class="kw">ALTER TABLE</span> empleados
+<span class="kw">ADD COLUMN</span> fecha <span class="nm2">DATE</span>;</pre></div>
+<div class="cmd" data-t="DROP / TRUNCATE" data-d="DROP elimina tabla+datos; TRUNCATE vacía datos manteniendo estructura."><span class="nm">DROP / TRUNCATE</span><span class="ds">Eliminar o vaciar.</span><pre><span class="kw">DROP TABLE</span> empleados;
+<span class="kw">TRUNCATE TABLE</span> empleados;</pre></div>
+<div class="cmd" data-t="DROP DATABASE" data-d="Elimina la base de datos completa."><span class="nm">DROP DATABASE</span><span class="ds">Elimina una base de datos.</span><pre><span class="kw">DROP DATABASE</span> mi_bd;</pre></div>
+</div>
+<div class="note warn"><b>Cuidado:</b> <code>DROP</code> y <code>DELETE</code> sin <code>WHERE</code> son irreversibles. Usa transacciones (<code>BEGIN</code>/<code>ROLLBACK</code>) al dudar.</div>
+</div>
+</section>
 
-                <div class="code-block">
-                    <h4>2.2 Crear Tabla</h4>
-                    <pre><code>CREATE TABLE empleados (
-    id INT PRIMARY KEY,
-    nombre VARCHAR(50),
-    departamento VARCHAR(50),
-    salario DECIMAL(10, 2)
-);</code></pre>
-                </div>
+<!-- SLIDE 3 -->
+<section class="slide" id="s3">
+<div class="wrap">
+<span class="tag">DQL</span>
+<h2>Consultas Básicas (SELECT)</h2>
+<p class="lead">Recuperar datos con proyección de columnas, filtros y ordenamiento.</p>
+<div class="grid-l">
+<div>
+<div class="cmd" data-t="SELECT *" data-d="Devuelve todas las columnas de todas las filas."><span class="nm">SELECT *</span><span class="ds">Todas las columnas.</span><pre><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados;</pre></div>
+<div class="cmd" data-t="Columnas específicas" data-d="Reduce transferencia seleccionando solo lo necesario."><span class="nm">Columnas específicas</span><span class="ds">Solo lo que necesitas.</span><pre><span class="kw">SELECT</span> nombre, salario
+<span class="kw">FROM</span> empleados;</pre></div>
+<div class="cmd" data-t="WHERE =" data-d="Filtro de igualdad exacta."><span class="nm">WHERE =</span><span class="ds">Igualdad exacta.</span><pre><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">WHERE</span> departamento = <span class="st">'IT'</span>;</pre></div>
+<div class="cmd" data-t="WHERE &gt;" data-d="Comparación numérica."><span class="nm">WHERE &gt;</span><span class="ds">Mayor que.</span><pre><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">WHERE</span> salario &gt; 3000.00;</pre></div>
+<div class="cmd" data-t="WHERE LIKE" data-d="Comodines: % = cualquier secuencia, _ = un carácter."><span class="nm">WHERE LIKE</span><span class="ds">Patrón de texto.</span><pre><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">WHERE</span> nombre <span class="kw">LIKE</span> <span class="st">'A%'</span>;</pre></div>
+</div>
+<div>
+<div class="note"><b>Operadores WHERE</b></div>
+<div class="chips"><span class="chip">=</span><span class="chip">&gt;</span><span class="chip">&lt;</span><span class="chip">&gt;=</span><span class="chip">&lt;=</span><span class="chip">&lt;&gt;</span><span class="chip">LIKE</span><span class="chip">IN</span><span class="chip">BETWEEN</span><span class="chip">IS NULL</span><span class="chip">AND</span><span class="chip">OR</span><span class="chip">NOT</span></div>
+<div class="cmd" data-t="ORDER BY DESC" data-d="Orden descendente (mayor a menor)."><span class="nm">ORDER BY DESC</span><span class="ds">Descendente.</span><pre><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">ORDER BY</span> salario <span class="kw">DESC</span>;</pre></div>
+<div class="cmd" data-t="ORDER BY ASC" data-d="Orden ascendente (por defecto)."><span class="nm">ORDER BY ASC</span><span class="ds">Ascendente.</span><pre><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> empleados
+<span class="kw">ORDER BY</span> nombre <span class="kw">ASC</span>;</pre></div>
+<div class="note tip"><b>Tip:</b> Combina filtros con <code>AND</code>/<code>OR</code> y agrupa con paréntesis para priorizar condiciones.</div>
+</div>
+</div>
+</div>
+</section>
 
-                <h4>2.3 Tipos de Datos y Restricciones</h4>
-                <table class="data-table">
-                    <thead>
-                        <tr><th>Tipo</th><th>Uso</th><th>Ejemplo</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr><td><code>INT</code></td><td>Números enteros (IDs)</td><td><code>id INT</code></td></tr>
-                        <tr><td><code>VARCHAR(n)</code></td><td>Cadenas variables (límite n)</td><td><code>nombre VARCHAR(50)</code></td></tr>
-                        <tr><td><code>DECIMAL(p,s)</code></td><td>Valores monetarios/precisos</td><td><code>salario DECIMAL(10,2)</code></td></tr>
-                        <tr><td><code>PRIMARY KEY</code></td><td>Identificador único, no nulo</td><td><code>id INT PRIMARY KEY</code></td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+<!-- SLIDE 4 -->
+<section class="slide" id="s4">
+<div class="wrap">
+<span class="tag">Agregación</span>
+<h2>GROUP BY y Funciones</h2>
+<p class="lead">Resúmenes y estadísticas por grupos de registros.</p>
+<div class="grid-l">
+<div>
+<div class="cmd" data-t="GROUP BY" data-d="Agrupa filas con igual valor en columnas dadas."><span class="nm">GROUP BY</span><span class="ds">Agrupa resultados.</span><pre><span class="kw">SELECT</span> depto, <span class="nm2">COUNT</span>(*) <span class="kw">AS</span> total
+<span class="kw">FROM</span> empleados <span class="kw">GROUP BY</span> depto;</pre></div>
+<div class="cmd" data-t="COUNT()" data-d="Cuenta registros del grupo."><span class="nm">COUNT()</span><span class="ds">Cuenta filas.</span><pre><span class="kw">SELECT</span> <span class="nm2">COUNT</span>(*) <span class="kw">FROM</span> empleados;</pre></div>
+<div class="cmd" data-t="AVG()" data-d="Promedio de una columna numérica."><span class="nm">AVG()</span><span class="ds">Promedio.</span><pre><span class="kw">SELECT</span> depto, <span class="nm2">AVG</span>(salario) prom
+<span class="kw">FROM</span> empleados <span class="kw">GROUP BY</span> depto;</pre></div>
+<div class="cmd" data-t="SUM() / MIN() / MAX()" data-d="Suma, mínimo y máximo respectivamente."><span class="nm">SUM() / MIN() / MAX()</span><span class="ds">Suma y extremos.</span><pre><span class="kw">SELECT</span> <span class="nm2">SUM</span>(salario), <span class="nm2">MIN</span>(salario),
+       <span class="nm2">MAX</span>(salario) <span class="kw">FROM</span> empleados;</pre></div>
+</div>
+<div>
+<table class="t">
+<tr><th>Función</th><th>Uso</th></tr>
+<tr><td><code>COUNT()</code></td><td>Cuenta registros</td></tr>
+<tr><td><code>SUM()</code></td><td>Suma valores</td></tr>
+<tr><td><code>AVG()</code></td><td>Promedio</td></tr>
+<tr><td><code>MIN()</code></td><td>Mínimo</td></tr>
+<tr><td><code>MAX()</code></td><td>Máximo</td></tr>
+</table>
+<div class="note"><b>HAVING</b> filtra grupos (como WHERE, pero después de GROUP BY):<br><pre style="font-family:var(--font-mono);font-size:.7rem;background:#0a0a0a;padding:.5rem;border-radius:6px;margin-top:.4rem;"><span class="kw">HAVING</span> <span class="nm2">COUNT</span>(*) &gt; 3</pre></div>
+</div>
+</div>
+</div>
+</section>
 
-        <section class="slide">
-            <div class="slide-content">
-                <h2>DDL Avanzado — PostgreSQL</h2>
-                <div class="code-block">
-                    <h4>SERIAL — IDs autoincrementales</h4>
-                    <pre><code>CREATE TABLE departamentos (
-    id SERIAL PRIMARY KEY,
-    nombre VARCHAR(50)
-);
+<!-- SLIDE 5 -->
+<section class="slide" id="s5">
+<div class="wrap">
+<span class="tag">Relacional</span>
+<h2>Joins — entre Tablas</h2>
+<p class="lead">Combinar datos de varias tablas usando relaciones entre columnas.</p>
+<div class="grid-l">
+<div>
+<div class="cmd" data-t="INNER JOIN" data-d="Solo filas con coincidencia en ambas tablas."><span class="nm">INNER JOIN</span><span class="ds">Coincidencias en ambas.</span><pre><span class="kw">SELECT</span> e.nombre, d.nombre depto
+<span class="kw">FROM</span> empleados e
+<span class="kw">JOIN</span> departamentos d
+  <span class="kw">ON</span> e.depto_id = d.id;</pre></div>
+<div class="cmd" data-t="LEFT JOIN" data-d="Todas las de la izquierda + coincidencias (NULL si no hay)."><span class="nm">LEFT JOIN</span><span class="ds">Izquierda completa.</span><pre><span class="kw">SELECT</span> d.nombre, e.nombre emp
+<span class="kw">FROM</span> departamentos d
+<span class="kw">LEFT JOIN</span> empleados e
+  <span class="kw">ON</span> d.id = e.depto_id;</pre></div>
+</div>
+<div>
+<div class="note tip"><b>Tipos comunes</b></div>
+<div class="chips"><span class="chip">INNER</span><span class="chip">LEFT</span><span class="chip">RIGHT</span><span class="chip">FULL</span><span class="chip">CROSS</span><span class="chip">SELF</span></div>
+<div class="cmd" data-t="Subconsulta" data-d="Consulta anidada dentro de otra."><span class="nm">Subconsulta</span><span class="ds">Filtra por resultado anidado.</span><pre><span class="kw">SELECT</span> nombre, salario
+<span class="kw">FROM</span> empleados
+<span class="kw">WHERE</span> salario &gt; (
+  <span class="kw">SELECT</span> <span class="nm2">AVG</span>(salario)
+  <span class="kw">FROM</span> empleados
+);</pre></div>
+<div class="note"><b>Clave:</b> El <code>ON</code> define cómo relacionar tablas. Sin él, el join produce el producto cartesiano.</div>
+</div>
+</div>
+</div>
+</section>
 
-CREATE TABLE empleados (
-    id SERIAL PRIMARY KEY,
-    nombre VARCHAR(50),
-    depto_id INT,
-    salario DECIMAL(10, 2),
-    FOREIGN KEY (depto_id) REFERENCES departamentos(id)
-);</code></pre>
-                </div>
-                <div class="tip-box">
-                    <strong>💡 Tip Senior:</strong> <code>SERIAL</code> crea una secuencia autoincremental automática. No tenés que manejar IDs a mano.
-                </div>
-            </div>
-        </section>
+<!-- SLIDE 6 -->
+<section class="slide" id="s6">
+<div class="wrap">
+<span class="tag">Integridad</span>
+<h2>Primary & Foreign Keys</h2>
+<p class="lead">Garantizan identidad única e integridad referencial entre tablas.</p>
+<div class="grid-l">
+<div>
+<div class="cmd" data-t="PRIMARY KEY" data-d="Identifica única y no-nula cada fila."><span class="nm">PRIMARY KEY</span><span class="ds">Identificador único.</span><pre>id <span class="nm2">INT</span> <span class="kw">PRIMARY KEY</span></pre></div>
+<div class="cmd" data-t="FOREIGN KEY" data-d="Referencia a la PK de otra tabla."><span class="nm">FOREIGN KEY</span><span class="ds">Integridad referencial.</span><pre>dept_id <span class="nm2">INT</span>,
+<span class="kw">FOREIGN KEY</span> (dept_id)
+<span class="kw">REFERENCES</span> departamentos(id)</pre></div>
+<div class="cmd" data-t="SERIAL" data-d="Auto-incremental (PostgreSQL)."><span class="nm">SERIAL</span><span class="ds">Auto-incremental.</span><pre>id <span class="nm2">SERIAL</span> <span class="kw">PRIMARY KEY</span></pre></div>
+</div>
+<div>
+<div class="note"><b>Convención recomendada</b></div>
+<ul style="font-size:.85rem;color:var(--fg-muted);line-height:1.9;padding-left:1.2rem;margin-top:.5rem;">
+<li>FK como <code>tabla_id</code> (ej. <code>dept_id</code> → <code>departamentos.id</code>)</li>
+<li>Definir FK al crear tablas que referencian otras</li>
+<li>Evitar NULL en PK críticas</li>
+<li>Usar <code>ON DELETE CASCADE</code> con cuidado</li>
+</ul>
+<div class="note tip"><b>Beneficio:</b> El motor rechaza borrar un registro padre si hijos lo referencian (salvo CASCADE).</div>
+</div>
+</div>
+</div>
+</section>
 
-        <!-- SLIDE 3: DML -->
-        <section class="slide" id="slide-dml">
-            <div class="slide-content">
-                <h2>3. Manipulación de Registros (DML)</h2>
-                <p>Data Manipulation Language — Mover los datos.</p>
+<!-- SLIDE 7 -->
+<section class="slide" id="s7">
+<div class="wrap">
+<span class="tag">Cheatsheet</span>
+<h2>Resumen Rápido</h2>
+<p class="lead">Referencia compacta para trabajo diario.</p>
+<table class="t">
+<tr><th>Categoría</th><th>Comando</th><th>Propósito</th></tr>
+<tr><td rowspan="4"><b>DDL</b></td><td><code>CREATE DATABASE</code></td><td>Crear BD</td></tr>
+<tr><td><code>CREATE TABLE</code></td><td>Crear tabla</td></tr>
+<tr><td><code>ALTER TABLE</code></td><td>Modificar estructura</td></tr>
+<tr><td><code>DROP / TRUNCATE</code></td><td>Eliminar / vaciar</td></tr>
+<tr><td rowspan="3"><b>DML</b></td><td><code>INSERT</code></td><td>Insertar</td></tr>
+<tr><td><code>UPDATE</code></td><td>Actualizar</td></tr>
+<tr><td><code>DELETE</code></td><td>Eliminar</td></tr>
+<tr><td rowspan="6"><b>DQL</b></td><td><code>SELECT / WHERE</code></td><td>Consultar / filtrar</td></tr>
+<tr><td><code>ORDER BY</code></td><td>Ordenar</td></tr>
+<tr><td><code>GROUP BY / HAVING</code></td><td>Agrupar / filtrar grupos</td></tr>
+<tr><td><code>JOIN</code></td><td>Combinar tablas</td></tr>
+<tr><td><code>COUNT/SUM/AVG</code></td><td>Funciones</td></tr>
+<tr><td><code>LIMIT</code></td><td>Limitar filas</td></tr>
+</table>
+<div class="note">Orden lógico de ejecución:<br><code>FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT</code></div>
+</div>
+</section>
 
-                <div class="code-block">
-                    <h4>3.1 INSERT — Inserción simple</h4>
-                    <pre><code>INSERT INTO empleados (id, nombre, departamento, salario)
-VALUES (1, 'Juan Pérez', 'Recursos Humanos', 3000.00);</code></pre>
-                </div>
+<!-- FOOTER / CTA -->
+<section class="slide" id="s8">
+<div class="wrap" style="text-align:center;padding-top:2rem;">
+<h2>¡Listo para consultar!</h2>
+<p class="lead" style="margin-left:auto;margin-right:auto;">Esta guía cubre los fundamentos esenciales de SQL para el trabajo diario con bases de datos relacionales.</p>
+<div class="lab-cta">
+<p>¿Quieres practicar SQL en vivo?</p>
+<a href="lab.html">Abrir Laboratorio SQL →</a>
+</div>
+<div class="swatches">
+<span class="swatch">#131313</span><span class="swatch">#0454BB</span><span class="swatch">#D5D5D5</span><span class="swatch">#8C8C8C</span>
+<span class="swatch">#3D8CF1</span><span class="swatch">#7B7B7B</span><span class="swatch">#3C3C3C</span><span class="swatch">#11366A</span>
+<span class="swatch">#C23037</span><span class="swatch">#292C2D</span>
+</div>
+<p style="margin-top:1.2rem;font-size:.72rem;color:var(--fg-muted);">Guía SQL — referencia rápida · 1366×768</p>
+</div>
+</section>
 
-                <div class="code-block highlight">
-                    <h4>3.1 INSERT — Inserción múltiple (⚡ mejor performance)</h4>
-                    <pre><code>INSERT INTO empleados (id, nombre, departamento, salario)
-VALUES 
-    (2, 'Ana Gómez', 'Finanzas', 3500.00),
-    (3, 'Luis Martínez', 'IT', 4000.00),
-    (4, 'María López', 'Marketing', 3200.00);</code></pre>
-                </div>
+</div><!-- /canvas -->
+</div><!-- /main -->
+</div><!-- /app -->
 
-                <div class="warning-box">
-                    <h4>⚠️ 3.2 DELETE — ¡Cuidado con WHERE!</h4>
-                    <pre><code>DELETE FROM empleados
-WHERE id = 1;</code></pre>
-                    <p><strong>ADVERTENCIA:</strong> Sin WHERE, borrás TODA la tabla. No hay vuelta atrás sin backup.</p>
-                </div>
+<div class="overlay" id="overlay"></div>
+<aside class="detail" id="detail">
+<div class="detail-h"><h3 id="dTitle">Detalle</h3><button id="dClose" aria-label="Cerrar">✕</button></div>
+<div class="detail-b" id="dBody"></div>
+</aside>
 
-                <div class="code-block">
-                    <h4>3.3 UPDATE</h4>
-                    <pre><code>UPDATE empleados
-SET salario = 3200.00
-WHERE id = 2;</code></pre>
-                </div>
-            </div>
-        </section>
+<script>
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const navBtns = Array.from(document.querySelectorAll('.nav-btn[data-i]'));
+  const bar = document.getElementById('bar');
+  const crumb = document.getElementById('crumb');
+  const canvas = document.getElementById('canvas');
+  const titles = ['Introducción','Conceptos','DDL / DML','Consultas (SELECT)','Agregación','Joins','Claves','Cheatsheet','Laboratorio'];
+  let cur = 0;
 
-        <!-- SLIDE 4: ADVANCED DDL -->
-        <section class="slide" id="slide-advanced">
-            <div class="slide-content">
-                <h2>4. Modificación y Borrado de Estructuras Avanzado</h2>
+  function show(i){
+    i = Math.max(0, Math.min(i, slides.length - 1));
+    cur = i;
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+    navBtns.forEach((b, idx) => b.classList.toggle('active', idx === i));
+    crumb.textContent = titles[i] || '';
+    canvas.scrollTop = 0;
+    updateBar();
+  }
+  function updateBar(){
+    const max = canvas.scrollHeight - canvas.clientHeight;
+    bar.style.transform = 'scaleX(' + (max > 0 ? canvas.scrollTop / max : (cur/(slides.length-1))) + ')';
+  }
+  canvas.addEventListener('scroll', updateBar, {passive:true});
+  navBtns.forEach(b => b.addEventListener('click', () => show(parseInt(b.dataset.i, 10))));
 
-                <div class="code-block">
-                    <h4>4.1 ALTER TABLE</h4>
-                    <pre><code>-- Agregar columna
-ALTER TABLE empleados ADD fecha_contratacion DATE;
+  /* ===== Contenido ampliado del panel de detalle ===== */
+  const DETAILS = {
+    'INSERT': {
+      desc: 'Agrega uno o varios registros a una tabla. Es el comando DML para dar de alta datos.',
+      syntax: 'INSERT INTO tabla (col1, col2, ...)\nVALUES (v1, v2, ...)[, (v1, v2, ...), ...];',
+      examples: [
+        'INSERT INTO empleados (id, nombre, salario)\nVALUES (1, \'Juan\', 3000.00);',
+        '-- Inserción múltiple en una sola sentencia\nINSERT INTO empleados (id, nombre, salario)\nVALUES (2, \'Ana\', 2800.00),\n       (3, \'Luis\', 3500.00);',
+        '-- Copiar filas de otra tabla\nINSERT INTO empleados_backup (id, nombre)\nSELECT id, nombre FROM empleados;'
+      ],
+      notes: [
+        'El orden de los valores debe coincidir con el de las columnas listadas.',
+        'Si omites la lista de columnas, debes dar valor a TODAS en orden de definición.',
+        'Las columnas con DEFAULT o autoincremento (SERIAL) se pueden omitir.',
+        'Textos entre comillas simples; números y NULL sin comillas.'
+      ],
+      testQuery: "INSERT INTO empleados (nombre, depto_id, salario, fecha_ingreso)\nVALUES ('Nuevo Empleado', 1, 60000, '2024-01-15');"
+    },
+    'CREATE DATABASE': {
+      desc: 'Crea una nueva base de datos vacía, lista para contener tablas y otros objetos.',
+      syntax: 'CREATE DATABASE nombre_bd\n  [WITH ENCODING = \'UTF8\'];',
+      examples: [
+        'CREATE DATABASE mi_bd;',
+        'CREATE DATABASE tienda WITH ENCODING = \'UTF8\';'
+      ],
+      notes: [
+        'Requiere privilegios de superusuario o CREATEDB.',
+        'El nombre no debe coincidir con una BD existente.',
+        'En MySQL se usa CREATE SCHEMA como sinónimo.'
+      ]
+    },
+    'CREATE TABLE': {
+      desc: 'Define la estructura de una tabla: columnas, tipos de datos y restricciones.',
+      syntax: 'CREATE TABLE nombre (\n  col1 tipo [restricciones],\n  col2 tipo [restricciones],\n  ...\n);',
+      examples: [
+        'CREATE TABLE empleados (\n  id INT PRIMARY KEY,\n  nombre VARCHAR(50) NOT NULL,\n  salario DECIMAL(10,2) DEFAULT 0,\n  depto_id INT REFERENCES departamentos(id)\n);'
+      ],
+      notes: [
+        'Tipos comunes: INT, VARCHAR(n), DECIMAL(p,s), DATE, BOOLEAN, TEXT.',
+        'Restricciones: PRIMARY KEY, NOT NULL, UNIQUE, DEFAULT, REFERENCES.',
+        'Planifica las claves antes de crear para evitar ALTER posteriores costosos.'
+      ]
+    },
+    'UPDATE': {
+      desc: 'Modifica valores de filas existentes. Siempre filtra con WHERE.',
+      syntax: 'UPDATE tabla\nSET col1 = val1, col2 = val2, ...\n[WHERE condicion];',
+      examples: [
+        'UPDATE empleados SET salario = 3200 WHERE id = 1;',
+        'UPDATE empleados SET salario = salario * 1.1\nWHERE departamento = \'IT\';'
+      ],
+      notes: [
+        'Sin WHERE actualiza TODAS las filas (peligroso).',
+        'Puedes referenciar la misma columna en el SET (ej. incrementos).',
+        'Usa transacción (BEGIN / COMMIT) si dudas del filtro.'
+      ]
+    },
+    'DELETE': {
+      desc: 'Elimina filas de una tabla. Irreversible sin respaldo o transacción.',
+      syntax: 'DELETE FROM tabla\n[WHERE condicion];',
+      examples: [
+        'DELETE FROM empleados WHERE id = 1;',
+        'DELETE FROM empleados WHERE salario < 1000;'
+      ],
+      notes: [
+        'Sin WHERE borra toda la tabla (pero mantiene la estructura).',
+        'Para vaciar rápido sin disparar triggers usa TRUNCATE.',
+        'Si hay FK con ON DELETE RESTRICT, fallará si hay hijos.'
+      ]
+    },
+    'ALTER TABLE': {
+      desc: 'Modifica la estructura de una tabla ya existente.',
+      syntax: 'ALTER TABLE tabla\n  ADD COLUMN col tipo;\n-- o\nALTER TABLE tabla\n  DROP COLUMN col;\n-- o\nALTER TABLE tabla\n  ALTER COLUMN col TYPE nuevo_tipo;',
+      examples: [
+        'ALTER TABLE empleados ADD COLUMN fecha DATE;',
+        'ALTER TABLE empleados DROP COLUMN observaciones;'
+      ],
+      notes: [
+        'ADD COLUMN es barato; ALTER COLUMN TYPE puede requerir rewrite.',
+        'No puedes quitar una columna con restricciones dependientes sin quitarlas primero.',
+        'En producción, agenda ALTER pesados en ventanas de mantenimiento.'
+      ]
+    },
+    'DROP / TRUNCATE': {
+      desc: 'DROP elimina tabla y datos; TRUNCATE vacía datos conservando la estructura.',
+      syntax: 'DROP TABLE [IF EXISTS] tabla;\nTRUNCATE TABLE tabla;',
+      examples: [
+        'DROP TABLE IF EXISTS empleados;',
+        'TRUNCATE TABLE empleados;'
+      ],
+      notes: [
+        'DROP quita también índices, restricciones y permisos.',
+        'TRUNCATE reinicia contadores autoincrement y es más rápido que DELETE masivo.',
+        'TRUNCATE no dispara triggers de fila en varios motores.'
+      ]
+    },
+    'DROP DATABASE': {
+      desc: 'Elimina una base de datos completa y todos sus objetos.',
+      syntax: 'DROP DATABASE [IF EXISTS] nombre_bd;',
+      examples: [
+        'DROP DATABASE mi_bd;',
+        'DROP DATABASE IF EXISTS tienda;'
+      ],
+      notes: [
+        'No se puede ejecutar estando conectado a esa BD.',
+        'Es irreversible: pierdes tablas, datos y esquemas.',
+        'Usa IF EXISTS para no fallar si no existe.'
+      ]
+    },
+    'SELECT *': {
+      desc: 'Devuelve todas las columnas de todas las filas (o las filtradas por WHERE).',
+      syntax: 'SELECT * FROM tabla [WHERE ...] [ORDER BY ...];',
+      examples: [
+        'SELECT * FROM empleados;',
+        'SELECT * FROM empleados WHERE salario > 3000;'
+      ],
+      notes: [
+        'En producción prefiere listar columnas explícitas (rendimiento y estabilidad de esquema).',
+        'El orden de columnas sigue la definición de la tabla.',
+        'útil para depurar, pero costoso en tablas anchas.'
+      ],
+      testQuery: 'SELECT * FROM empleados;'
+    },
+    'Columnas específicas': {
+      desc: 'Proyecta solo las columnas que necesitas, reduciendo transferencia y parseo.',
+      syntax: 'SELECT col1, col2, ... FROM tabla;',
+      examples: [
+        'SELECT nombre, salario FROM empleados;',
+        'SELECT nombre, salario*12 AS anual FROM empleados;'
+      ],
+      notes: [
+        'Puedes renombrar con AS (alias) para claridad en el resultado.',
+        'Expresiones como salario*12 se calculan por fila.',
+        'Menos columnas = menos I/O y memoria.'
+      ]
+    },
+    'WHERE =': {
+      desc: 'Filtra filas cuya columna sea exactamente igual al valor dado.',
+      syntax: '... WHERE columna = valor;',
+      examples: [
+        "SELECT * FROM empleados WHERE departamento = 'IT';",
+        "SELECT * FROM empleados WHERE id = 5;"
+      ],
+      notes: [
+        'Textos entre comillas simples; números sin comillas.',
+        'Para comparar NULL usa IS NULL, no = NULL.',
+        'Combinable con AND / OR y paréntesis.'
+      ]
+    },
+    'WHERE >': {
+      desc: 'Filtra filas donde la columna supera un umbral numérico o de fecha.',
+      syntax: '... WHERE columna > valor;',
+      examples: [
+        'SELECT * FROM empleados WHERE salario > 3000.00;',
+        "SELECT * FROM empleados WHERE fecha_ingreso > '2020-01-01';"
+      ],
+      notes: [
+        'Operadores: >, <, >=, <=, <>, =.',
+        'En fechas el formato debe ser reconocible (YYYY-MM-DD).',
+        'Los índices aceleran estos filtros enormemente.'
+      ]
+    },
+    'WHERE LIKE': {
+      desc: 'Filtra por patrón de texto con comodines.',
+      syntax: "... WHERE columna LIKE 'patron';",
+      examples: [
+        "SELECT * FROM empleados WHERE nombre LIKE 'A%';",
+        "SELECT * FROM empleados WHERE nombre LIKE '%ez';",
+        "SELECT * FROM empleados WHERE nombre LIKE '_ana';"
+      ],
+      notes: [
+        '% = cualquier secuencia de cero o más caracteres.',
+        '_ = exactamente un carácter.',
+        'ILIKE (PostgreSQL) ignora mayúsculas/minúsculas.'
+      ]
+    },
+    'ORDER BY DESC': {
+      desc: 'Ordena el resultado de mayor a menor según la columna indicada.',
+      syntax: '... ORDER BY columna DESC;',
+      examples: [
+        'SELECT * FROM empleados ORDER BY salario DESC;',
+        'SELECT * FROM empleados ORDER BY nombre DESC;'
+      ],
+      notes: [
+        'DESC = descendente; ASC = ascendente (por defecto).',
+        'Puedes ordenar por varias columnas: ORDER BY depto ASC, salario DESC.',
+        'Se aplica después del filtrado y agrupado.'
+      ]
+    },
+    'ORDER BY ASC': {
+      desc: 'Ordena el resultado de menor a mayor (comportamiento por defecto).',
+      syntax: '... ORDER BY columna ASC;',
+      examples: [
+        'SELECT * FROM empleados ORDER BY nombre ASC;',
+        'SELECT * FROM empleados ORDER BY id;'
+      ],
+      notes: [
+        'ASC es opcional (es el valor por defecto).',
+        'Para texto, el orden depende de la configuración de locale.',
+        'NULLs suelen ir primero en ASC y último en DESC (según motor).'
+      ]
+    },
+    'GROUP BY': {
+      desc: 'Agrupa filas con igual valor en la(s) columna(s) indicada(s) para aplicar funciones de agregación.',
+      syntax: 'SELECT col, FUNC(...) FROM tabla\nGROUP BY col [HAVING condicion];',
+      examples: [
+        'SELECT depto, COUNT(*) AS total\nFROM empleados GROUP BY depto;',
+        'SELECT depto, AVG(salario) prom\nFROM empleados GROUP BY depto;'
+      ],
+      notes: [
+        'Toda columna del SELECT que no sea de agregación debe estar en GROUP BY.',
+        'HAVING filtra grupos (WHERE filtra filas antes de agrupar).',
+        'Se ejecuta tras WHERE y antes de SELECT.'
+      ]
+    },
+    'COUNT()': {
+      desc: 'Cuenta filas o valores no nulos de una columna.',
+      syntax: 'COUNT(*) | COUNT(col) | COUNT(DISTINCT col)',
+      examples: [
+        'SELECT COUNT(*) FROM empleados;',
+        'SELECT COUNT(DISTINCT depto) FROM empleados;'
+      ],
+      notes: [
+        'COUNT(*) cuenta filas aunque tengan NULL.',
+        'COUNT(col) ignora los NULL de esa columna.',
+        'COUNT(DISTINCT col) cuenta valores únicos.'
+      ]
+    },
+    'AVG()': {
+      desc: 'Calcula el promedio (media) de una columna numérica.',
+      syntax: 'AVG(columna_numérica)',
+      examples: [
+        'SELECT AVG(salario) FROM empleados;',
+        'SELECT depto, AVG(salario) FROM empleados GROUP BY depto;'
+      ],
+      notes: [
+        'Ignora los NULL (no los cuenta como 0).',
+        'El resultado suele ser decimal aunque la columna sea entera.',
+        'Úsalo con GROUP BY para promedios por grupo.'
+      ]
+    },
+    'SUM() / MIN() / MAX()': {
+      desc: 'SUM suma valores; MIN y MAX devuelven el valor extremo de la columna.',
+      syntax: 'SUM(col) | MIN(col) | MAX(col)',
+      examples: [
+        'SELECT SUM(salario) FROM empleados;',
+        'SELECT MIN(salario), MAX(salario) FROM empleados;'
+      ],
+      notes: [
+        'SUM ignora NULL; útil para totales.',
+        'MIN/MAX funcionan también con texto (orden lexicográfico).',
+        'Combinables con GROUP BY por grupo.'
+      ]
+    },
+    'INNER JOIN': {
+      desc: 'Combina filas que tienen coincidencia en ambas tablas según la condición ON.',
+      syntax: 'SELECT ... FROM t1\n[INNER] JOIN t2 ON t1.col = t2.col;',
+      examples: [
+        'SELECT e.nombre, d.nombre AS depto\nFROM empleados e\nJOIN departamentos d ON e.depto_id = d.id;'
+      ],
+      notes: [
+        'INNER es implícito al escribir solo JOIN.',
+        'Si no hay coincidencia, la fila no aparece en el resultado.',
+        'El alias (e, d) acorta y aclara la consulta.'
+      ],
+      testQuery: "SELECT e.nombre, d.nombre AS departamento\nFROM empleados e\nINNER JOIN departamentos d ON e.depto_id = d.id;"
+    },
+    'LEFT JOIN': {
+      desc: 'Devuelve todas las filas de la tabla izquierda, con coincidencias de la derecha o NULL.',
+      syntax: 'SELECT ... FROM t1\nLEFT JOIN t2 ON t1.col = t2.col;',
+      examples: [
+        'SELECT d.nombre, e.nombre AS emp\nFROM departamentos d\nLEFT JOIN empleados e ON d.id = e.depto_id;'
+      ],
+      notes: [
+        'Muestra departamentos aunque no tengan empleados (emp = NULL).',
+        'Útil para detectar "huerfanos" o ausencias.',
+        'RIGHT JOIN es el espejo; FULL JOIN une ambos lados.'
+      ]
+    },
+    'Subconsulta': {
+      desc: 'Consulta anidada dentro de otra, usada como valor, lista o tabla derivada.',
+      syntax: 'SELECT ... WHERE col OPERADOR (SELECT ...);',
+      examples: [
+        'SELECT nombre, salario FROM empleados\nWHERE salario > (SELECT AVG(salario) FROM empleados);',
+        'SELECT nombre FROM empleados\nWHERE depto_id IN (SELECT id FROM departamentos WHERE nombre = \'IT\');'
+      ],
+      notes: [
+        'Se ejecuta (salvo correlacionadas) antes de la consulta externa.',
+        'IN, ANY, ALL y EXISTS son operadores comunes con subconsultas.',
+        'Las subconsultas correlacionadas referencian la tabla externa (más costosas).'
+      ]
+    },
+    'PRIMARY KEY': {
+      desc: 'Restricción que identifica de forma única y no nula cada fila de la tabla.',
+      syntax: 'col tipo PRIMARY KEY\n-- o al final:\nPRIMARY KEY (col1, col2)',
+      examples: [
+        'id INT PRIMARY KEY',
+        'PRIMARY KEY (depto_id, proyecto_id)  -- compuesta'
+      ],
+      notes: [
+        'No admite NULL ni valores duplicados.',
+        'Puede ser compuesta (varias columnas).',
+        'El motor crea un índice único automáticamente.'
+      ]
+    },
+    'FOREIGN KEY': {
+      desc: 'Restricción que referencia la PRIMARY KEY de otra tabla, garantizando integridad referencial.',
+      syntax: 'FOREIGN KEY (col) REFERENCES tabla_padre(col)\n  [ON DELETE accion] [ON UPDATE accion]',
+      examples: [
+        'dept_id INT,\nFOREIGN KEY (dept_id) REFERENCES departamentos(id)',
+        'FOREIGN KEY (dept_id) REFERENCES departamentos(id) ON DELETE CASCADE'
+      ],
+      notes: [
+        'Impide borrar un padre si hay hijos (salvo CASCADE/SET NULL).',
+        'Acciones: RESTRICT, CASCADE, SET NULL, NO ACTION.',
+        'Convención: nombre FK = tabla_padre_id.'
+      ]
+    },
+    'SERIAL': {
+      desc: 'Tipo auto-incremental (PostgreSQL) que genera un valor único por fila.',
+      syntax: 'id SERIAL PRIMARY KEY',
+      examples: [
+        'id SERIAL PRIMARY KEY',
+        'CREATE SEQUENCE mi_seq START 100;  -- alternativa explícita'
+      ],
+      notes: [
+        'En MySQL usa AUTO_INCREMENT; en SQL Server IDENTITY.',
+        'El contador persiste aunque se borren filas.',
+        'TRUNCATE suele reiniciarlo (según motor).'
+      ]
+    }
+  };
 
--- Eliminar columna
-ALTER TABLE empleados DROP COLUMN fecha_contratacion;</code></pre>
-                </div>
+  const detail = document.getElementById('detail');
+  const dTitle = document.getElementById('dTitle');
+  const dBody = document.getElementById('dBody');
+  const overlay = document.getElementById('overlay');
 
-                <div class="comparison-grid">
-                    <div class="compare-card danger">
-                        <h4>💥 DROP TABLE</h4>
-                        <p>Borra tabla + datos + estructura. Irreversible.</p>
-                        <code>DROP TABLE empleados;</code>
-                        <p class="small">Con FKs: <code>DROP TABLE empleados CASCADE;</code></p>
-                    </div>
-                    <div class="compare-card warning">
-                        <h4>⚡ TRUNCATE TABLE</h4>
-                        <p>Vacía tabla, mantiene estructura. Más rápido que DELETE masivo (no loguea fila por fila).</p>
-                        <code>TRUNCATE TABLE empleados;</code>
-                    </div>
-                    <div class="compare-card danger">
-                        <h4>☠️ DROP DATABASE</h4>
-                        <p>Borra TODO: base + tablas + datos.</p>
-                        <code>DROP DATABASE mi_base_de_datos;</code>
-                    </div>
-                </div>
-            </div>
-        </section>
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-        <!-- SLIDE 5: DQL -->
-        <section class="slide" id="slide-dql">
-            <div class="slide-content">
-                <h2>5. Consultas y Recuperación (DQL)</h2>
-                <p>Data Query Language — El pan de cada día.</p>
+  function openDetail(t){
+    const d = DETAILS[t];
+    dTitle.textContent = t;
+    let html = '';
+    if (d){
+      html += '<p style="color:var(--fg-muted);line-height:1.6;font-size:.9rem;margin-bottom:1rem;">' + esc(d.desc) + '</p>';
+      if (d.syntax){
+        html += '<div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:.3rem;">Sintaxis</div>';
+        html += '<pre style="font-family:var(--font-mono);font-size:.72rem;background:#0a0a0a;padding:.6rem;border-radius:7px;overflow-x:auto;color:var(--fg);margin-bottom:1rem;white-space:pre-wrap;">' + esc(d.syntax) + '</pre>';
+      }
+      if (d.examples && d.examples.length){
+        html += '<div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:.3rem;">Ejemplos</div>';
+        d.examples.forEach(function(ex){
+          html += '<pre style="font-family:var(--font-mono);font-size:.7rem;background:#0a0a0a;padding:.55rem;border-radius:7px;overflow-x:auto;color:var(--fg);margin-bottom:.5rem;white-space:pre-wrap;">' + esc(ex) + '</pre>';
+        });
+      }
+      if (d.notes && d.notes.length){
+        html += '<div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:.3rem;">Notas</div>';
+        html += '<ul style="font-size:.82rem;color:var(--fg-muted);line-height:1.6;padding-left:1.1rem;margin:0 0 1rem;">';
+        d.notes.forEach(function(n){ html += '<li style="margin-bottom:.35rem;">' + esc(n) + '</li>'; });
+        html += '</ul>';
+      }
+      if (d.testQuery){
+        html += '<button id="labRun" style="display:block;width:100%;padding:.6rem;background:var(--accent);color:var(--bg);border:none;border-radius:9px;font-weight:600;cursor:pointer;font-size:.85rem;">🧪 Probar en el Laboratorio SQL</button>';
+      }
+    } else {
+      html = '<p style="color:var(--fg-muted);line-height:1.6;font-size:.9rem;">Sin detalle ampliado disponible.</p>';
+    }
+    dBody.innerHTML = html;
+    const labRun = document.getElementById('labRun');
+    if (labRun && d.testQuery){
+      labRun.addEventListener('click', function(){
+        try { sessionStorage.setItem('labQuery', d.testQuery); } catch(e){}
+        window.open('lab.html?q=' + encodeURIComponent(d.testQuery), '_blank');
+      });
+    }
+    detail.classList.add('open');
+    overlay.classList.add('show');
+  }
+  function closeDetail(){
+    detail.classList.remove('open');
+    overlay.classList.remove('show');
+  }
+  document.querySelectorAll('.cmd').forEach(c => {
+    c.addEventListener('click', () => openDetail(c.dataset.t));
+  });
+  document.getElementById('dClose').addEventListener('click', closeDetail);
+  overlay.addEventListener('click', closeDetail);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
 
-                <div class="code-block">
-                    <h4>5.1 SELECT Básico</h4>
-                    <pre><code>-- Todo (solo para debug)
-SELECT * FROM empleados;
-
--- Específico (producción)
-SELECT nombre, salario FROM empleados;</code></pre>
-                </div>
-
-                <h4>5.2 WHERE — Operadores</h4>
-                <table class="data-table">
-                    <thead><tr><th>Operador</th><th>Descripción</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>=</code></td><td>Igual a</td></tr>
-                        <tr><td><code>></code></td><td>Mayor que</td></tr>
-                        <tr><td><code><</code></td><td>Menor que</td></tr>
-                        <tr><td><code>>=</code></td><td>Mayor o igual</td></tr>
-                        <tr><td><code><=</code></td><td>Menor o igual</td></tr>
-                        <tr><td><code><></code></td><td>Diferente a</td></tr>
-                    </tbody>
-                </table>
-
-                <h4>LIKE — Patrones</h4>
-                <table class="data-table">
-                    <thead><tr><th>Patrón</th><th>Significado</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>'A%'</code></td><td>Arranca con A</td></tr>
-                        <tr><td><code>'%a'</code></td><td>Termina en a</td></tr>
-                        <tr><td><code>'%a%'</code></td><td>Contiene 'a' en cualquier parte</td></tr>
-                    </tbody>
-                </table>
-
-                <div class="code-block">
-                    <h4>5.3 ORDER BY</h4>
-                    <pre><code>-- Descendente (mayor a menor)
-ORDER BY salario DESC;
-
--- Ascendente (alfabético, default)
-ORDER BY nombre ASC;</code></pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- SLIDE 6: AGGREGATION -->
-        <section class="slide" id="slide-agg">
-            <div class="slide-content">
-                <h2>6. Agregación y Procesamiento de Datos</h2>
-
-                <h4>6.1 GROUP BY — Agrupar para métricas</h4>
-                <div class="code-block">
-                    <h4>Contar empleados por departamento</h4>
-                    <pre><code>SELECT departamento, COUNT(*) AS total_empleados
-FROM empleados
-GROUP BY departamento;</code></pre>
-                </div>
-
-                <div class="code-block">
-                    <h4>Sueldo promedio por área</h4>
-                    <pre><code>SELECT departamento, AVG(salario) AS salario_promedio
-FROM empleados
-GROUP BY departamento;</code></pre>
-                </div>
-
-                <h4>6.2 Funciones de Agregación</h4>
-                <table class="data-table">
-                    <thead><tr><th>Función</th><th>Descripción</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>COUNT()</code></td><td>Cantidad de registros</td></tr>
-                        <tr><td><code>SUM()</code></td><td>Suma de valores numéricos</td></tr>
-                        <tr><td><code>AVG()</code></td><td>Promedio</td></tr>
-                        <tr><td><code>MIN()</code></td><td>Valor mínimo</td></tr>
-                        <tr><td><code>MAX()</code></td><td>Valor máximo</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- SLIDE 7: JOINS -->
-        <section class="slide" id="slide-joins">
-            <div class="slide-content">
-                <h2>7. Relaciones y Consultas Multitabla</h2>
-                <p>Info normalizada → JOINS para reconstruir.</p>
-
-                <div class="code-block highlight">
-                    <h4>7.1 INNER JOIN — Lo más usado</h4>
-                    <pre><code>SELECT e.nombre, d.nombre AS departamento
-FROM empleados e
-INNER JOIN departamentos d ON e.depto_id = d.id;</code></pre>
-                </div>
-
-                <h4>7.2 Tipos de JOIN</h4>
-                <table class="data-table">
-                    <thead><tr><th>JOIN</th><th>Resultado</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>INNER JOIN</code></td><td>Solo coincidencias en AMBAS tablas</td></tr>
-                        <tr><td><code>LEFT JOIN</code></td><td>Todo de la izquierda + coincidencias derecha</td></tr>
-                        <tr><td><code>RIGHT JOIN</code></td><td>Todo de la derecha + coincidencias izquierda</td></tr>
-                        <tr><td><code>FULL JOIN</code></td><td>Todo de ambas (unión completa)</td></tr>
-                    </tbody>
-                </table>
-
-                <div class="code-block">
-                    <h4>7.3 Subconsultas</h4>
-                    <pre><code>-- Empleados que ganan más que el promedio
-SELECT nombre, salario
-FROM empleados
-WHERE salario > (SELECT AVG(salario) FROM empleados);</code></pre>
-                </div>
-
-                <div class="code-block highlight">
-                    <h4>7.4 Consulta avanzada combinada</h4>
-                    <pre><code>SELECT e.nombre, d.nombre AS departamento, AVG(e.salario) AS salario_promedio
-FROM empleados e
-INNER JOIN departamentos d ON e.depto_id = d.id
-GROUP BY e.nombre, d.nombre;</code></pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- SLIDE 8: KEYS -->
-        <section class="slide" id="slide-keys">
-            <div class="slide-content">
-                <h2>8. Integridad de Datos: Claves Primarias y Foráneas</h2>
-
-                <div class="concept-grid">
-                    <div class="concept-card primary">
-                        <h3>🔑 Primary Key (PK)</h3>
-                        <p>Identificador único por fila. No nulo, no duplicado.</p>
-                        <p><strong>PostgreSQL:</strong> <code>id SERIAL PRIMARY KEY</code> → autoincremental.</p>
-                    </div>
-                    <div class="concept-card foreign">
-                        <h3>🔗 Foreign Key (FK)</h3>
-                        <p>Vínculo entre tablas. Tabla "hija" → PK de tabla "padre".</p>
-                        <p>Garantiza <strong>integridad referencial</strong>: no hay "datos huérfanos".</p>
-                    </div>
-                </div>
-
-                <div class="code-block highlight">
-                    <h4>Implementación completa</h4>
-                    <pre><code>CREATE TABLE departamentos (
-    id SERIAL PRIMARY KEY,
-    nombre VARCHAR(50)
-);
-
-CREATE TABLE empleados (
-    id SERIAL PRIMARY KEY,
-    nombre VARCHAR(50),
-    depto_id INT,
-    salario DECIMAL(10, 2),
-    FOREIGN KEY (depto_id) REFERENCES departamentos(id)
-);</code></pre>
-                </div>
-
-                <div class="tip-box success">
-                    <strong>✅ Resultado:</strong> El motor impide insertar un empleado con <code>depto_id</code> que no exista en <code>departamentos</code>. La BD cuida la integridad por vos.
-                </div>
-            </div>
-        </section>
-
-        <!-- SLIDE 9: LAB -->
-        <section class="slide" id="slide-lab">
-            <div class="slide-content">
-                <h2>🧪 Laboratorio SQL Interactivo</h2>
-                <p>Poné a prueba lo aprendido. Escribí SQL a la izquierda, veé resultados a la derecha.</p>
-                
-                <div class="lab-cta">
-                    <a href="lab.html" class="btn btn-primary btn-large" id="goLab">🚀 Abrir Laboratorio SQL</a>
-                    <p class="lab-note">Editor side-by-side · Tabla de resultados en vivo · Ejemplos precargados</p>
-                </div>
-
-                <h3>📋 Temas para practicar</h3>
-                <div class="practice-grid">
-                    <div class="practice-card"><strong>DDL</strong><br>CREATE TABLE, ALTER, DROP</div>
-                    <div class="practice-card"><strong>DML</strong><br>INSERT, UPDATE, DELETE</div>
-                    <div class="practice-card"><strong>DQL</strong><br>SELECT, WHERE, ORDER BY</div>
-                    <div class="practice-card"><strong>Agregación</strong><br>GROUP BY, COUNT, AVG, SUM</div>
-                    <div class="practice-card"><strong>JOINS</strong><br>INNER, LEFT, RIGHT, FULL</div>
-                    <div class="practice-card"><strong>Subconsultas</strong><br>Subqueries, correlacionadas</div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <footer class="footer">
-        <p>Base de Datos 2026 — Guía Técnica SQL</p>
-        <p class="footer-note">Hecho para aprender · Scroll-snap navigation · Lab interactivo</p>
-    </footer>
-
-    <script src="js/app.js"></script>
+  show(0);
+  window.addEventListener('resize', updateBar);
+})();
+</script>
 </body>
 </html>

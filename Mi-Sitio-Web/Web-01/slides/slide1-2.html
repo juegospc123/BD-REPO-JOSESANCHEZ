@@ -1,0 +1,120 @@
+<style>
+/* Shared styles for slide 1-2 */
+.hero { text-align: center; padding-top: calc(var(--nav-h) + 4rem); }
+.hero::after {
+    content: ''; position: absolute; bottom: 3rem; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 3px;
+    background: linear-gradient(90deg, var(--accent-dark), var(--accent), var(--accent-dark));
+    border-radius: 2px;
+}
+.hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 1rem; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 100px; font-size: clamp(0.65rem, 1vw, 0.75rem);
+    font-weight: 600; color: var(--accent); margin-bottom: 1.5rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+}
+.hero-badge::before { content: ''; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(0.9);} }
+.hero h1 {
+    font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 700; line-height: 1.1; margin-bottom: 1rem;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, var(--fg) 0%, var(--accent) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero .subtitle {
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem); color: var(--fg-muted); font-weight: 400;
+    max-width: 700px; margin: 0 auto 2rem;
+}
+.section-header { margin-bottom: clamp(1.5rem, 3vw, 2rem); text-align: center; }
+.section-tag {
+    display: inline-block; font-size: clamp(0.65rem, 1vw, 0.75rem); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.15em; color: var(--accent); margin-bottom: 0.75rem;
+}
+.slide h2 {
+    font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 700; line-height: 1.2;
+    letter-spacing: -0.02em; color: var(--fg);
+}
+.slide-lead {
+    color: var(--fg-muted); font-size: clamp(1rem, 1.8vw, 1.1rem);
+    max-width: 700px; margin: 1rem auto 0; text-align: center;
+}
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(clamp(240px, 30vw, 280px), 1fr));
+    gap: clamp(1rem, 2vw, 1.5rem); margin: clamp(1.5rem, 3vw, 2rem) 0; width: 100%;
+}
+.card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+    padding: clamp(1.25rem, 2.5vw, 1.75rem); transition: all 0.3s ease; position: relative; overflow: hidden;
+}
+.card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent-dark), var(--accent)); opacity: 0; transition: opacity 0.3s;
+}
+.card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 20px 40px rgba(4, 84, 187, 0.15); }
+.card:hover::before { opacity: 1; }
+.card h3 { font-size: clamp(1rem, 1.5vw, 1.15rem); font-weight: 600; margin-bottom: 0.5rem; color: var(--fg); }
+.card p { font-size: clamp(0.85rem, 1.3vw, 0.95rem); color: var(--fg-muted); margin: 0; line-height: 1.6; }
+.card code { font-family: var(--font-mono); color: var(--accent); }
+</style>
+
+<!-- SLIDE 1: HERO -->
+<div class="slide hero" id="slide1">
+    <div class="slide-content">
+        <div class="hero-badge">Guía de Referencia SQL</div>
+        <h1>SQL</h1>
+        <p class="subtitle">Lenguaje Estructurado de Consulta — Guía completa para gestión de bases de datos relacionales</p>
+        <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--border-light); font-size: clamp(0.8rem, 1.3vw, 0.9rem); color: var(--fg-muted);">
+            Resolución objetivo: 1366 × 768
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 2: INTRO -->
+<div class="slide concepts" id="slide2">
+    <div class="slide-content">
+        <div class="section-header">
+            <span class="section-tag">Fundamentos</span>
+            <h2>Conceptos Clave</h2>
+        </div>
+        <p class="slide-lead">SQL permite gestionar bases de datos relacionales de forma declarativa: describes <strong>qué</strong> quieres, no <strong>cómo</strong> obtenerlo.</p>
+
+        <div class="card-grid">
+            <div class="card">
+                <h3>Base de Datos</h3>
+                <p>Un conjunto organizado de datos que se pueden acceder y manipular. Una base de datos puede contener múltiples tablas relacionadas entre sí.</p>
+            </div>
+            <div class="card">
+                <h3>Tabla</h3>
+                <p>Una estructura dentro de una base de datos que almacena datos en filas y columnas. Cada tabla tiene su propia estructura y datos específicos.</p>
+            </div>
+            <div class="card">
+                <h3>Consulta</h3>
+                <p>Una instrucción SQL que se utiliza para recuperar o manipular datos en una base de datos. La sintaxis declarativa expresa lógica compleja de forma concisa.</p>
+            </div>
+        </div>
+
+        <div class="callout-note" data-label="Distinción clave">
+            <h4>Base de Datos vs Tabla</h4>
+            <p>Una <strong>Base de Datos</strong> es el contenedor completo. Una <strong>Tabla</strong> es una estructura específica dentro de ella. Ejemplo: BD <code>empresa</code> → tablas <code>empleados</code>, <code>departamentos</code>, <code>proyectos</code>.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+.callout-note {
+    background: rgba(61, 140, 241, 0.08); border: 1px solid var(--accent);
+    border-left: 4px solid var(--accent); border-radius: 16px;
+    padding: clamp(1.25rem, 2.5vw, 1.75rem); margin: clamp(1rem, 2vw, 1.5rem) 0;
+    position: relative;
+}
+.callout-note::before {
+    content: attr(data-label); position: absolute; top: -10px; left: clamp(1rem, 2vw, 1.5rem);
+    padding: 0 0.5rem; font-size: clamp(0.6rem, 0.9vw, 0.65rem); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em; background: var(--bg); color: var(--accent);
+}
+.callout-note h4 { font-size: clamp(0.95rem, 1.4vw, 1.05rem); font-weight: 600; margin-bottom: 0.5rem; }
+.callout-note p { color: var(--fg-muted); font-size: clamp(0.9rem, 1.3vw, 0.95rem); line-height: 1.6; }
+.callout-note p:last-child { margin-bottom: 0; }
+</style>

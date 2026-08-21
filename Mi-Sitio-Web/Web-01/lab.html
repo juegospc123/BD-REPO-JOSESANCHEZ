@@ -4,15 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laboratorio SQL — Guía Técnica 2026</title>
+    <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/lab.css">
 </head>
 <body>
     <nav class="nav-bar">
         <a href="index.html" class="nav-brand">← Guía SQL</a>
-        <div class="nav-title">���� Laboratorio SQL</div>
+        <div class="nav-title">Laboratorio SQL</div>
         <div class="nav-actions">
             <select id="exampleSelect" class="example-select">
-                <option value="">���� Ejemplos precargados...</option>
+                <option value="">Ejemplos precargados...</option>
                 <optgroup label="DDL - Estructura">
                     <option value="ddl-create-db">CREATE DATABASE</option>
                     <option value="ddl-create-table">CREATE TABLE empleados</option>
@@ -44,8 +45,15 @@
                     <option value="join-complex">JOIN + GROUP BY</option>
                 </optgroup>
             </select>
-            <button id="runBtn" class="btn btn-primary" title="Ejecutar (Ctrl+Enter)">�� Ejecutar</button>
-            <button id="clearBtn" class="btn btn-secondary" title="Limpiar editor">���� Limpiar</button>
+            <button id="historyToggle" class="btn btn-ghost" title="Ver historial de consultas"> Historial</button>
+            <button id="sqlViewBtn" class="btn btn-ghost" title="Ver código MySQL completo de la BD"> Ver SQL</button>
+            <button id="runBtn" class="btn btn-primary" title="Ejecutar (Ctrl+Enter)">Ejecutar</button>
+            <button id="clearBtn" class="btn btn-secondary" title="Limpiar editor"> Limpiar</button>
+            <span class="toolbar-sep"></span>
+            <button id="saveBtn" class="btn btn-ghost" title="Guardar estado actual (snapshot)"> Guardar</button>
+            <button id="restoreBtn" class="btn btn-ghost" title="Volver a la versión guardada"> Restaurar</button>
+            <button id="resetBtn" class="btn btn-ghost" title="Reiniciar a datos de ejemplo"> Reset</button>
+            <span id="snapshotStatus" class="snapshot-status"></span>
         </div>
     </nav>
 
@@ -53,7 +61,7 @@
         <!-- EDITOR PANEL -->
         <section class="panel editor-panel">
             <header class="panel-header">
-                <h2>���� Editor SQL</h2>
+                <h2> Editor SQL</h2>
                 <div class="panel-hints">
                     <kbd>Ctrl</kbd>+<kbd>Enter</kbd> Ejecutar &nbsp;
                     <kbd>Ctrl</kbd>+<kbd>Space</kbd> Autocompletar
@@ -79,7 +87,7 @@
         <!-- RESULTS PANEL -->
         <section class="panel results-panel">
             <header class="panel-header">
-                <h2>���� Resultados</h2>
+                <h2>Resultados</h2>
                 <div class="panel-hints">
                     <span id="resultInfo">Sin resultados</span>
                 </div>
@@ -105,6 +113,35 @@
             </footer>
         </section>
     </main>
+
+    <aside class="history-panel" id="historyPanel">
+        <header class="history-header">
+            <h3> Historial de consultas</h3>
+            <span class="history-sub">Cómo tocaste el código SQL</span>
+        </header>
+        <ul class="history-list" id="historyList">
+            <li class="history-empty">Sin consultas ejecutadas</li>
+        </ul>
+    </aside>
+
+
+    <!-- MODAL: CÓDIGO SQL COMPLETO -->
+    <div class="sql-modal" id="sqlModal" aria-hidden="true">
+        <div class="sql-modal-backdrop" id="sqlModalBackdrop"></div>
+        <div class="sql-modal-box">
+            <header class="sql-modal-header">
+                <div class="sql-modal-tabs">
+                    <button class="sql-tab active" id="tabFull" data-target="full"> Estado BD (MySQL)</button>
+                    <button class="sql-tab" id="tabExec" data-target="exec"> SQL ejecutado</button>
+                </div>
+                <div class="sql-modal-actions">
+                    <button id="sqlCopyBtn" class="btn btn-ghost"> Copiar</button>
+                    <button id="sqlModalClose" class="btn btn-ghost"> Cerrar</button>
+                </div>
+            </header>
+            <pre class="sql-modal-code" id="sqlModalCode"></pre>
+        </div>
+    </div>
 
     <script src="js/lab.js"></script>
 </body>

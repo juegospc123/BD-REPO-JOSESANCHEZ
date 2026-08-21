@@ -1,0 +1,74 @@
+<style>
+/* Slide 5: Agregación */
+.agg-badge {
+    display: inline-block; font-size: 0.52rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 0.25rem;
+}
+.agg-table {
+    width: 100%; border-collapse: collapse; margin: 0.3rem 0;
+    font-size: 0.62px; font-family: var(--font-mono);
+}
+.agg-table th, .agg-table td {
+    padding: 0.35rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border);
+}
+.agg-table th { background: var(--bg-elevated); color: var(--accent); font-weight: 600; }
+.agg-table code { color: var(--accent); background: rgba(61, 140, 241, 0.1); padding: 0.1rem 0.3rem; border-radius: 3px; }
+</style>
+
+<!-- SLIDE 5: AGREGACIÓN -->
+<div class="slide agregacion" id="slide5">
+    <div class="slide-content" style="max-width: 850px; margin: 0 auto;">
+        <div class="section-header" style="margin-bottom: 0.8rem;">
+            <span class="section-tag">Agregación</span>
+            <h2>GROUP BY y Funciones de Agregación</h2>
+        </div>
+
+        <!-- GROUP BY + COUNT / AVG row -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+            <div class="query-card">
+                <header>COUNT por grupo</header>
+                <pre><code><span class="kw">SELECT</span> <span class="id">depto</span><span class="op">,</span> <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> <span class="id">total</span>
+<span class="kw">FROM</span> empleados
+<span class="kw">GROUP BY</span> <span class="id">depto</span><span class="op">;</span></code></pre>
+            </div>
+            <div class="query-card">
+                <header>AVG por grupo</header>
+                <pre><code><span class="kw">SELECT</span> <span class="id">depto</span><span class="op">,</span> <span class="fn">AVG</span>(<span class="id">salario</span>) <span class="kw">AS</span> <span class="id">prom</span>
+<span class="kw">FROM</span> empleados
+<span class="kw">GROUP BY</span> <span class="id">depto</span><span class="op">;</span></code></pre>
+            </div>
+        </div>
+
+        <!-- Funciones de agregación -->
+        <div class="agg-table-wrap" style="margin: 0.3rem 0;">
+            <div class="agg-badge">Funciones de Agregación</div>
+            <table class="agg-table">
+                <thead><tr><th>Función</th><th>Descripción</th></tr></thead>
+                <tbody>
+                    <tr><td><code>COUNT()</code></td><td>Cuenta registros en un grupo</td></tr>
+                    <tr><td><code>SUM()</code></td><td>Suma valores de una columna</td></tr>
+                    <tr><td><code>AVG()</code></td><td>Calcula el promedio</td></tr>
+                    <tr><td><code>MIN()</code></td><td>Valor mínimo</td></tr>
+                    <tr><td><code>MAX()</code></td><td>Valor máximo</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Agregación global + HAVING -->
+        <div style="margin-top: 0.3rem;">
+            <div class="query-card">
+                <header>Agregación global</header>
+                <pre><code><span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> <span class="id">total_empleados</span>
+<span class="kw">FROM</span> empleados<span class="op">;</span></code></pre>
+            </div>
+
+            <div class="query-card" style="margin-top: 0.2rem;">
+                <header>HAVING vs WHERE</header>
+                <pre><code><span class="kw">SELECT</span> <span class="id">depto</span><span class="op">,</span> <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> <span class="id">total</span>
+<span class="kw">FROM</span> empleados
+<span class="kw">GROUP BY</span> <span class="id">depto</span>
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="num">2</span><span class="op">;</span></code></pre>
+            </div>
+        </div>
+    </div>
+</div>

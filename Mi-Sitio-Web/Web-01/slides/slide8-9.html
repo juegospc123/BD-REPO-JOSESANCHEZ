@@ -1,0 +1,107 @@
+<style>
+/* Slide 8 + 9: Cheatsheet + Footer */
+.cheat-table {
+    width: 100%; border-collapse: collapse; margin: 0.3rem 0;
+    font-size: 0.6px; font-family: var(--font-sans);
+}
+.cheat-table th, .cheat-table td {
+    padding: 0.3rem 0.45rem; text-align: left; border-bottom: 1px solid var(--border);
+}
+.cheat-table th { background: var(--bg-elevated); color: var(--accent); font-weight: 600; font-size: 0.55px; text-transform: uppercase; }
+.cheat-table td { color: var(--fg-muted); }
+.cheat-table code { font-family: var(--font-mono); font-size: 0.55px; color: var(--accent); }
+
+.color-swatch { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.8rem auto 0; justify-content: center; }
+.color-item { font-family: var(--font-mono); font-size: 0.58px; padding: 0.25rem 0.5rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; }
+</style>
+
+<!-- SLIDE 8: CHEATSHEET -->
+<div class="slide cheatsheet" id="slide8">
+    <div class="slide-content" style="max-width: 850px; margin: 0 auto;">
+        <div class="section-header">
+            <span class="section-tag">Cheatsheet</span>
+            <h2>Resumen Rápido de Comandos</h2>
+        </div>
+
+        <table class="cheat-table">
+            <thead><tr><th>Categoría</th><th>Comando</th><th>Propósito</th></tr></thead>
+            <tbody>
+                <tr><td rowspan="4"><strong>DDL</strong></td><td><code>CREATE DATABASE</code></td><td>Crear base de datos</td></tr>
+                <tr><td><code>CREATE TABLE</code></td><td>Crear tabla</td></tr>
+                <tr><td><code>ALTER TABLE</code></td><td>Modificar estructura</td></tr>
+                <tr><td><code>DROP / TRUNCATE</code></td><td>Eliminar / Vaciar</td></tr>
+                <tr><td rowspan="4"><strong>DML</strong></td><td><code>INSERT</code></td><td>Insertar datos</td></tr>
+                <tr><td><code>UPDATE</code></td><td>Actualizar datos</td></tr>
+                <tr><td><code>DELETE</code></td><td>Eliminar registros</td></tr>
+                <tr><td><code>SELECT</code></td><td>Consultar datos</td></tr>
+                <tr><td rowspan="6"><strong>DQL</strong></td><td><code>WHERE</code></td><td>Filtrar resultados</td></tr>
+                <tr><td><code>ORDER BY</code></td><td>Ordenar resultados</td></tr>
+                <tr><td><code>GROUP BY</code></td><td>Agrupar resultados</td></tr>
+                <tr><td><code>HAVING</code></td><td>Filtrar grupos</td></tr>
+                <tr><td><code>JOIN</code></td><td>Combinar tablas</td></tr>
+                <tr><td><code>LIMIT</code></td><td>Limitar resultados</td></tr>
+            </tbody>
+        </table>
+
+        <div class="callout-note" data-label="Orden lógico" style="border-radius: 10px; padding: 0.55rem 0.8rem; margin: 0.4rem 0;">
+            <h4 style="font-size: 0.8rem; margin-bottom: 0.25rem;">Orden de ejecución lógico</h4>
+            <p style="font-size: 0.62px; margin: 0; line-height: 1.5;"><code>FROM</code> → <code>JOIN</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>ORDER BY</code> → <code>LIMIT</code></p>
+        </div>
+
+        <div class="callout-warning" data-label="Tips" style="border-radius: 10px; padding: 0.55rem 0.8rem; margin: 0.3rem 0; background: rgba(194, 48, 55, 0.1); border-left: 3px solid var(--danger);">
+            <h4 style="font-size: 0.8rem; margin-bottom: 0.25rem; color: var(--danger);">Tips rápidos</h4>
+            <ul style="font-size: 0.62px; margin: 0; padding-left: 1rem;">
+                <li><code>TRUNCATE</code> reinicia auto-increment, no activa triggers</li>
+                <li><code>DROP CASCADE</code> elimina referencias — usar con precaución</li>
+                <li>Backup antes de <code>DROP DATABASE</code></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 9: FOOTER -->
+<div class="slide footer-slide" id="slide9">
+    <div class="slide-content" style="text-align: center; max-width: 850px; margin: 0 auto;">
+        <div class="section-header">
+            <span class="section-tag">Referencia</span>
+            <h2>¡Listo para consultar!</h2>
+        </div>
+        <p style="max-width: 600px; margin: 0 auto 1.5rem; font-size: clamp(0.85rem, 1.3vw, 0.95rem); color: var(--fg-muted);">
+            Esta guía cubre los fundamentos esenciales de SQL para trabajo diario con bases de datos relacionales.
+        </p>
+
+        <div style="background: linear-gradient(135deg, var(--accent-dark), var(--accent), var(--accent-dark)); border-radius: 12px; padding: clamp(1.25rem, 2.5vw, 1.5rem); max-width: 480px; margin: 0 auto 1.5rem;">
+            <p style="color: var(--bg); text-align: center; font-weight: 600; font-size: clamp(0.9rem, 1.5vw, 1rem);">
+                ¿Quieres practicar SQL en vivo?<br>Accede al Laboratorio interactivo
+            </p>
+        </div>
+
+        <a href="lab.html" class="lab-btn" style="
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+            padding: 0.6rem 1.5rem; border-radius: 10px; font-size: 0.9rem; font-weight: 600;
+            background: var(--accent); color: var(--bg); text-decoration: none;
+            transition: all 0.2s; border: none; cursor: pointer; margin-bottom: 1.5rem;
+        ">
+            🧪 Ir al Laboratorio SQL
+        </a>
+        <style>
+            .lab-btn:hover { background: #4da0ff; transform: translateY(-1px); box-shadow: 0 8px 25px rgba(61, 140, 241, 0.35); }
+        </style>
+
+        <div class="color-swatch">
+            <span class="color-item">#131313</span>
+            <span class="color-item">#0454BB</span>
+            <span class="color-item">#D5D5D5</span>
+            <span class="color-item">#8C8C8C</span>
+            <span class="color-item">#3D8CF1</span>
+            <span class="color-item">#7B7B7B</span>
+            <span class="color-item">#3C3C3C</span>
+            <span class="color-item">#11366A</span>
+            <span class="color-item">#C23037</span>
+            <span class="color-item">#292C2D</span>
+        </div>
+        <p style="margin-top: 2rem; font-size: clamp(0.75rem, 1vw, 0.85rem); opacity: 0.6;">
+            Guía SQL — Referencia rápida para desarrollo con bases de datos relacionales
+        </p>
+    </div>
+</div>
