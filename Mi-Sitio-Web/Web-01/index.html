@@ -125,21 +125,20 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
 <aside class="sidebar">
 <div class="sidebar-brand">SQL Guide</div>
 <div class="sidebar-label">Navegación</div>
-<button class="nav-btn active" data-i="0"><span class="dot"></span>Introducción</button>
-<button class="nav-btn" data-i="1"><span class="dot"></span>Conceptos</button>
-<button class="nav-btn" data-i="2"><span class="dot"></span>DDL / DML</button>
-<button class="nav-btn" data-i="3"><span class="dot"></span>Consultas (SELECT)</button>
-<button class="nav-btn" data-i="4"><span class="dot"></span>Agregación</button>
-<button class="nav-btn" data-i="5"><span class="dot"></span>Joins</button>
-<button class="nav-btn" data-i="6"><span class="dot"></span>Claves</button>
-<button class="nav-btn" data-i="7"><span class="dot"></span>Cheatsheet</button>
+<button class="nav-btn active" data-i="0"><span class="dot"></span>Introducción y Conceptos</button>
+<button class="nav-btn" data-i="1"><span class="dot"></span>DDL / DML</button>
+<button class="nav-btn" data-i="2"><span class="dot"></span>Consultas (SELECT)</button>
+<button class="nav-btn" data-i="3"><span class="dot"></span>Agregación</button>
+<button class="nav-btn" data-i="4"><span class="dot"></span>Joins</button>
+<button class="nav-btn" data-i="5"><span class="dot"></span>Claves</button>
+<button class="nav-btn" data-i="6"><span class="dot"></span>Cheatsheet</button>
 <div class="sidebar-label">Recurso</div>
 <a class="nav-btn" href="lab.html" style="text-decoration:none;"><span class="dot" style="background:var(--accent);"></span>🧪 Laboratorio</a>
 </aside>
 
 <div class="main">
 <div class="topbar">
-<span class="crumb">SQL · <b id="crumb">Introducción</b></span>
+<span class="crumb">SQL · <b id="crumb">Introducción y Conceptos</b></span>
 <div class="progress"><span id="bar"></span></div>
 </div>
 
@@ -149,36 +148,26 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
 <section class="slide active" id="s0">
 <div class="wrap">
 <span class="tag">Fundamentos</span>
-<h1>SQL</h1>
-<p class="lead">Lenguaje Estructurado de Consulta — guía completa para gestionar bases de datos relacionales de forma declarativa.</p>
-<div class="grid2">
-<div class="card"><h3>¿Qué es?</h3><p>SQL describe <b>qué</b> datos quieres, no <b>cómo</b> obtenerlos. El motor optimiza la ejecución.</p></div>
-<div class="card"><h3>Resolución</h3><p>Diseñado para <code>1366 × 768</code>. Navegación lateral por temas, sin scroll interno forzado.</p></div>
+<h1>SQL: Introducción y Conceptos</h1>
+<p class="lead">SQL (<b>Structured Query Language</b>) es el lenguaje estándar para comunicarnos con bases de datos relacionales. Describe <b>qué</b> datos quieres — no <b>cómo</b> obtenerlos — y el motor optimiza la ejecución. Con él defines estructuras, guardas información, la consultas y la transformas mediante instrucciones declarativas.</p>
+<div class="grid-l">
+<div class="grid2" style="margin:0;">
+<div class="card"><h3>Base de Datos</h3><p>Contenedor organizado de datos accesibles y manipulables. Agrupa múltiples tablas relacionadas (ej. <code>empresa</code>).</p></div>
+<div class="card"><h3>Tabla</h3><p>Estructura con filas y columnas dentro de la BD. Cada tabla tiene su propio esquema.</p></div>
+<div class="card"><h3>Esquema</h3><p>La "forma" de los datos: definición de tablas, columnas, tipos y restricciones.</p></div>
+<div class="card"><h3>Consulta</h3><p>Instrucción SQL que recupera o manipula datos. Sintaxis declarativa y lógica expresiva.</p></div>
+<div class="card"><h3>¿Para qué sirve?</h3><p>Crear y modificar estructuras, guardar/leer datos, filtrar, agrupar, unir tablas y proteger con permisos.</p></div>
+<div class="card"><h3>Familias de comandos</h3><p><b>DDL</b> (estructura), <b>DML</b> (datos), <b>DCL</b> (permisos), <b>TCL</b> (transacciones). Esta guía cubre DDL + DML.</p></div>
+</div>
+<div class="note"><b>Orden lógico de lectura:</b><br><code>SELECT</code> (columnas) → <code>FROM</code> (origen) → <code>WHERE</code> (filtro) → <code>GROUP BY</code> (agrupa) → <code>ORDER BY</code> (ordena).<br><br><b>Base de Datos ≠ Tabla.</b><br>La BD es el contenedor; la tabla es una estructura dentro. Ej.: BD <code>empresa</code> → tablas <code>empleados</code>, <code>departamentos</code>, <code>proyectos</code>.<br><br><b>Origen rápido:</b><br>Nació en IBM (Edgar Codd) como <i>SEQUEL</i>; estándar ANSI desde 1986. MySQL, PostgreSQL, SQL Server y Oracle lo implementan con matices.<br><br><b>Ejemplo mínimo:</b><br><pre style="margin:.5rem 0 0;"><span class="kw">SELECT</span> nombre <span class="kw">FROM</span> empleados
+<span class="kw">WHERE</span> salario &gt; 50000;</pre></div>
 </div>
 <div class="hero-foot">Usa la barra lateral para saltar entre temas · Click en cualquier comando para verlo en detalle →</div>
 </div>
 </section>
 
-<!-- SLIDE 1 -->
-<section class="slide" id="s1">
-<div class="wrap">
-<span class="tag">Conceptos Clave</span>
-<h2>Conceptos Fundamentales</h2>
-<p class="lead">Tres piezas sostienen toda base de datos relacional. Dominar su diferencia evita el 80% de confusiones.</p>
-<div class="grid-l">
-<div class="grid2" style="margin:0;">
-<div class="card"><h3>Base de Datos</h3><p>Contenedor organizado de datos accesibles y manipulables. Agrupa múltiples tablas relacionadas.</p></div>
-<div class="card"><h3>Tabla</h3><p>Estructura con filas y columnas. Cada tabla tiene esquema propio dentro de la base de datos.</p></div>
-<div class="card"><h3>Consulta</h3><p>Instrucción SQL que recupera o manipula datos. Sintaxis declarativa, lógica expresiva.</p></div>
-<div class="card"><h3>Esquema</h3><p>Definición de tablas, columnas, tipos y restricciones. La "forma" de los datos.</p></div>
-</div>
-<div class="note"><b>Base de Datos ≠ Tabla.</b><br>La BD es el contenedor completo; la tabla es una estructura específica dentro. Ej.: BD <code>empresa</code> → tablas <code>empleados</code>, <code>departamentos</code>, <code>proyectos</code>.</div>
-</div>
-</div>
-</section>
-
 <!-- SLIDE 2 -->
-<section class="slide" id="s2">
+<section class="slide" id="s1">
 <div class="wrap">
 <span class="tag">DDL & DML</span>
 <h2>Definición y Manipulación</h2>
@@ -206,7 +195,7 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
 </section>
 
 <!-- SLIDE 3 -->
-<section class="slide" id="s3">
+<section class="slide" id="s2">
 <div class="wrap">
 <span class="tag">DQL</span>
 <h2>Consultas Básicas (SELECT)</h2>
@@ -237,7 +226,7 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
 </section>
 
 <!-- SLIDE 4 -->
-<section class="slide" id="s4">
+<section class="slide" id="s3">
 <div class="wrap">
 <span class="tag">Agregación</span>
 <h2>GROUP BY y Funciones</h2>
@@ -268,7 +257,7 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
 </section>
 
 <!-- SLIDE 5 -->
-<section class="slide" id="s5">
+<section class="slide" id="s4">
 <div class="wrap">
 <span class="tag">Relacional</span>
 <h2>Joins — entre Tablas</h2>
@@ -300,7 +289,7 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
 </section>
 
 <!-- SLIDE 6 -->
-<section class="slide" id="s6">
+<section class="slide" id="s5">
 <div class="wrap">
 <span class="tag">Integridad</span>
 <h2>Primary & Foreign Keys</h2>
@@ -328,7 +317,7 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
 </section>
 
 <!-- SLIDE 7 -->
-<section class="slide" id="s7">
+<section class="slide" id="s6">
 <div class="wrap">
 <span class="tag">Cheatsheet</span>
 <h2>Resumen Rápido</h2>
@@ -354,7 +343,7 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
 </section>
 
 <!-- FOOTER / CTA -->
-<section class="slide" id="s8">
+<section class="slide" id="s7">
 <div class="wrap" style="text-align:center;padding-top:2rem;">
 <h2>¡Listo para consultar!</h2>
 <p class="lead" style="margin-left:auto;margin-right:auto;">Esta guía cubre los fundamentos esenciales de SQL para el trabajo diario con bases de datos relacionales.</p>
@@ -388,7 +377,7 @@ border-left:1px solid var(--border);z-index:200;transition:right .35s cubic-bezi
   const bar = document.getElementById('bar');
   const crumb = document.getElementById('crumb');
   const canvas = document.getElementById('canvas');
-  const titles = ['Introducción','Conceptos','DDL / DML','Consultas (SELECT)','Agregación','Joins','Claves','Cheatsheet','Laboratorio'];
+  const titles = ['Introducción y Conceptos','DDL / DML','Consultas (SELECT)','Agregación','Joins','Claves','Cheatsheet'];
   let cur = 0;
 
   function show(i){
